@@ -1,6 +1,7 @@
 import { useFetch } from '../../../hooks/useFetch.js'
 import { today } from '../../../utils/format.js'
 import { DateCell, TimeCell, TypeBadge } from '../LessonCells.jsx'
+import LessonStatus, { lessonRowClass } from '../../../components/LessonStatus/LessonStatus.jsx'
 
 function LessonsTable({ lessons, muted }) {
   return (
@@ -17,11 +18,13 @@ function LessonsTable({ lessons, muted }) {
         </thead>
         <tbody>
           {lessons.map((lesson) => (
-            <tr key={lesson._id} className={muted ? 'table__row--muted' : undefined}>
+            <tr key={lesson._id} className={lessonRowClass(lesson, muted)}>
               <DateCell lesson={lesson} />
               <TimeCell lesson={lesson} />
               <td>{lesson.class.name}</td>
-              <td>{lesson.title}</td>
+              <td>
+                <LessonStatus lesson={lesson} />
+              </td>
               <td>
                 <TypeBadge type={lesson.type} />
               </td>

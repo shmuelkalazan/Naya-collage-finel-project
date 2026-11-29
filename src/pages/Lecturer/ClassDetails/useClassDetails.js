@@ -49,13 +49,22 @@ export function useClassDetails(classId) {
     setForm(EMPTY_LESSON)
   }
 
-  function remove(lesson) {
+  // Soft delete: the lesson stays in the schedule marked "Cancelled"
+  function cancelLesson(lesson) {
     const what = lesson.type === 'exam' ? 'exam' : 'lesson'
-    if (!window.confirm(`Delete the ${what} "${lesson.title}"? Its attendance and grades will be deleted too.`)) {
+    if (
+      !window.confirm(
+        `Cancel the ${what} "${lesson.title}"? Students will see it as cancelled. You can restore it later.`
+      )
+    ) {
       return
     }
     if (lesson._id === editingId) cancelEdit()
-    action.run(() => api(`/lecturer/lessons/${lesson._id}`, { method: 'DELETE' }))
+    action.run(() => api(`/lecturer/lessons/${lesson._id}/cancel`, { method: 'POST' }))
+  }
+
+  function restoreLesson(lesson) {
+    action.run(() => api(`/lecturer/lessons/${lesson._id}/restore`, { method: 'POST' }))
   }
 
   return {
@@ -72,6 +81,7 @@ export function useClassDetails(classId) {
     handleSubmit,
     startEdit,
     cancelEdit,
-    remove,
+    cancelLesson,
+    restoreLesson,
   }
 }

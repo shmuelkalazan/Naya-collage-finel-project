@@ -6,7 +6,8 @@ import {
   listLessons,
   createLesson,
   updateLesson,
-  deleteLesson,
+  cancelLesson,
+  restoreLesson,
   getAttendance,
   saveAttendance,
   getGrades,
@@ -27,7 +28,9 @@ router.get('/classes/:id', getMyClass);
 router.get('/classes/:id/lessons', listLessons);
 router.post('/classes/:id/lessons', createLesson);
 router.patch('/lessons/:id', updateLesson);
-router.delete('/lessons/:id', deleteLesson);
+// Lessons are never really deleted - they are cancelled (and can be restored)
+router.post('/lessons/:id/cancel', cancelLesson);
+router.post('/lessons/:id/restore', restoreLesson);
 
 // Attendance of a lesson
 router.get('/lessons/:id/attendance', getAttendance);

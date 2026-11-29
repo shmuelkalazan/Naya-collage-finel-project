@@ -13,7 +13,18 @@ function LessonHeader({ lesson, title }) {
         <span className={`badge badge--${lesson.type}`}>{LESSON_TYPE_LABELS[lesson.type]}</span>{' '}
         {lesson.title} · {weekday(lesson.date)} {formatDay(lesson.date)} · {lesson.startTime}–
         {lesson.endTime}
+        {lesson.cancelledAt && (
+          <>
+            {' '}
+            <span className="badge badge--cancelled">Cancelled</span>
+          </>
+        )}
       </p>
+      {lesson.cancelledAt && (
+        <p className="form-error">
+          This lesson is cancelled. Restore it from the class page to make changes.
+        </p>
+      )}
     </>
   )
 }

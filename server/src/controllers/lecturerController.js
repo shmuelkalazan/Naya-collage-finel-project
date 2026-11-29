@@ -3,7 +3,6 @@ import Lesson from '../models/Lesson.js';
 import Attendance, { ATTENDANCE_STATUSES } from '../models/Attendance.js';
 import Grade from '../models/Grade.js';
 import { httpError } from '../utils/httpError.js';
-import { deleteLessons } from '../utils/cleanup.js';
 
 const LESSON_FIELDS = ['title', 'type', 'date', 'startTime', 'endTime'];
 const STUDENT_FIELDS = { path: 'students', select: 'name email', options: { sort: { name: 1 } } };
@@ -21,6 +20,13 @@ async function findOwnLesson(lessonId, lecturerId) {
   if (!lesson) throw httpError('Lesson not found', 404);
   const cls = await findOwnClass(lesson.class, lecturerId);
   return { lesson, cls };
+}
+
+// A cancelled lesson can't be edited, and attendance / grades can't be saved for it
+function assertNotCancelled(lesson) {
+  if (lesson.cancelledAt) {
+    throw httpError('This lesson is cancelled. Restore it first to make changes.');
+  }
 }
 
 function pickLessonFields(body = {}) {
@@ -88,23 +94,43 @@ export async function createLesson(req, res) {
 }
 
 // PATCH /api/lecturer/lessons/:id  { title?, type?, date?, startTime?, endTime? }
+// Remembers what the lesson was before the change, so everyone can see it was edited.
+// Grades are kept even if an exam becomes a regular lesson (they are just hidden),
+// so changing it back to an exam brings them back.
 export async function updateLesson(req, res) {
   const { lesson } = await findOwnLesson(req.params.id, req.user._id);
+  assertNotCancelled(lesson);
+
+  const before = Object.fromEntries(LESSON_FIELDS.map((key) => [key, lesson[key]]));
   lesson.set(pickLessonFields(req.body));
 
-  // An exam that became a regular lesson can't have grades any more
-  const examRemoved = lesson.isModified('type') && lesson.type === 'lesson';
+  // Saving the form without changing anything doesn't count as an edit
+  if (LESSON_FIELDS.some((key) => lesson.isModified(key))) {
+    lesson.previous = before;
+    lesson.editedAt = new Date();
+  }
   await lesson.save();
-  if (examRemoved) await Grade.deleteMany({ lesson: lesson._id });
 
   res.json({ lesson });
 }
 
-// DELETE /api/lecturer/lessons/:id - also deletes its attendance and grades
-export async function deleteLesson(req, res) {
+// POST /api/lecturer/lessons/:id/cancel - soft delete: the lesson stays in the
+// schedule marked "Cancelled", and its attendance and grades are kept
+export async function cancelLesson(req, res) {
   const { lesson } = await findOwnLesson(req.params.id, req.user._id);
-  await deleteLessons({ _id: lesson._id });
-  res.json({ message: 'Lesson deleted' });
+  if (!lesson.cancelledAt) {
+    lesson.cancelledAt = new Date();
+    await lesson.save();
+  }
+  res.json({ lesson });
+}
+
+// POST /api/lecturer/lessons/:id/restore - undo a cancel
+export async function restoreLesson(req, res) {
+  const { lesson } = await findOwnLesson(req.params.id, req.user._id);
+  lesson.cancelledAt = null;
+  await lesson.save();
+  res.json({ lesson });
 }
 
 // --- Attendance ---
@@ -135,6 +161,7 @@ export async function getAttendance(req, res) {
 // status null removes the mark
 export async function saveAttendance(req, res) {
   const { lesson, cls } = await findOwnLesson(req.params.id, req.user._id);
+  assertNotCancelled(lesson);
   const records = parseRecords(req.body, cls);
 
   const ops = records.map(({ student, status }) => {
@@ -182,6 +209,7 @@ export async function getGrades(req, res) {
 export async function saveGrades(req, res) {
   const { lesson, cls } = await findOwnLesson(req.params.id, req.user._id);
   assertExam(lesson);
+  assertNotCancelled(lesson);
   const records = parseRecords(req.body, cls);
 
   const ops = records.map(({ student, score }) => {

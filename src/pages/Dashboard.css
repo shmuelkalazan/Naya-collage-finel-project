@@ -295,6 +295,32 @@
   color: #8a5300;
 }
 
+.badge--cancelled {
+  background: #fdecea;
+  color: var(--error);
+}
+
+.badge--edited {
+  background: #eef0f4;
+  color: #4a5568;
+}
+
+/* ---------- Cancelled / edited lessons ---------- */
+/* Date, time and title are crossed out; badges and buttons are not
+   (line-through doesn't reach inline-block elements) */
+.table__row--cancelled .lesson-when,
+.table__row--cancelled .lesson-title {
+  text-decoration: line-through;
+}
+
+/* "Was: Sun 15/11/2026 · 09:00–12:00" under an edited lesson's title */
+.lesson-note {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: 0.8rem;
+  color: #6b7280;
+}
+
 .badge--present {
   background: #e6f4ea;
   color: var(--success);

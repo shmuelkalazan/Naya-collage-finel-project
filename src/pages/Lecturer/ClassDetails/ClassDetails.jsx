@@ -1,6 +1,7 @@
 import { Link, useParams } from 'react-router-dom'
 import { useClassDetails } from './useClassDetails.js'
 import { formatDay, weekday, today, LESSON_TYPE_LABELS } from '../../../utils/format.js'
+import LessonStatus, { lessonRowClass } from '../../../components/LessonStatus/LessonStatus.jsx'
 
 // One class: schedule lessons/exams, open attendance and grades, see the students
 function ClassDetails() {
@@ -19,10 +20,12 @@ function ClassDetails() {
     handleSubmit,
     startEdit,
     cancelEdit,
-    remove,
+    cancelLesson,
+    restoreLesson,
   } = useClassDetails(classId)
 
   const todayStr = today()
+  const cancelledCount = lessons.filter((l) => l.cancelledAt).length
 
   return (
     <section className="page">
@@ -40,7 +43,8 @@ function ClassDetails() {
             <h1 className="page__title">{cls.name}</h1>
             <p className="page__meta">
               {cls.students.length} {cls.students.length === 1 ? 'student' : 'students'} ·{' '}
-              {lessons.length} scheduled
+              {lessons.length - cancelledCount} scheduled
+              {cancelledCount > 0 && ` · ${cancelledCount} cancelled`}
             </p>
 
             {/* ---------- Schedule ---------- */}
@@ -121,51 +125,66 @@ function ClassDetails() {
                       {lessons.map((lesson) => (
                         <tr
                           key={lesson._id}
-                          className={lesson.date < todayStr ? 'table__row--muted' : undefined}
+                          className={lessonRowClass(lesson, lesson.date < todayStr)}
                         >
-                          <td>
+                          <td className="lesson-when">
                             {weekday(lesson.date)} {formatDay(lesson.date)}
                           </td>
-                          <td>
+                          <td className="lesson-when">
                             {lesson.startTime}–{lesson.endTime}
                           </td>
-                          <td>{lesson.title}</td>
+                          <td>
+                            <LessonStatus lesson={lesson} />
+                          </td>
                           <td>
                             <span className={`badge badge--${lesson.type}`}>
                               {LESSON_TYPE_LABELS[lesson.type]}
                             </span>
                           </td>
                           <td className="table__actions">
-                            <Link
-                              to={`/lecturer/lessons/${lesson._id}/attendance`}
-                              className="btn btn--primary btn--small"
-                            >
-                              Attendance
-                            </Link>
-                            {lesson.type === 'exam' && (
-                              <Link
-                                to={`/lecturer/lessons/${lesson._id}/grades`}
-                                className="btn btn--primary btn--small"
+                            {lesson.cancelledAt ? (
+                              <button
+                                type="button"
+                                className="btn btn--outline btn--small"
+                                disabled={busy}
+                                onClick={() => restoreLesson(lesson)}
                               >
-                                Grades
-                              </Link>
+                                Restore
+                              </button>
+                            ) : (
+                              <>
+                                <Link
+                                  to={`/lecturer/lessons/${lesson._id}/attendance`}
+                                  className="btn btn--primary btn--small"
+                                >
+                                  Attendance
+                                </Link>
+                                {lesson.type === 'exam' && (
+                                  <Link
+                                    to={`/lecturer/lessons/${lesson._id}/grades`}
+                                    className="btn btn--primary btn--small"
+                                  >
+                                    Grades
+                                  </Link>
+                                )}
+                                <button
+                                  type="button"
+                                  className="btn btn--outline btn--small"
+                                  disabled={busy}
+                                  onClick={() => startEdit(lesson)}
+                                >
+                                  Edit
+                                </button>
+                                <button
+                                  type="button"
+                                  className="btn btn--danger btn--small"
+                                  disabled={busy}
+                                  onClick={() => cancelLesson(lesson)}
+                                >
+                                  Cancel
+                                </button>
+                              </>
                             )}
-                            <button
-                              type="button"
-                              className="btn btn--outline btn--small"
-                              disabled={busy}
-                              onClick={() => startEdit(lesson)}
-                            >
-                              Edit
-                            </button>
-                            <button
-                              type="button"
-                              className="btn btn--danger btn--small"
-                              disabled={busy}
-                              onClick={() => remove(lesson)}
-                            >
-                              Delete
-                            </button>
                           </td>
                         </tr>
                       ))}
