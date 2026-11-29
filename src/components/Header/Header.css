@@ -12,7 +12,9 @@
 
 .header__inner {
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  /* minmax(0, 1fr) keeps both side columns equal, so the nav stays
+     centered even when the user's name appears on the left */
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
   gap: 1rem;
   max-width: 1200px;
@@ -48,30 +50,43 @@
   gap: 0.5rem;
 }
 
+/* Links: plain text, underline only on hover / active page.
+   The underline is a pseudo-element, so showing it never changes
+   the link's size and the nav never shifts. */
 .header__link {
+  position: relative;
   padding: 0.5rem 1.1rem;
-  border: 1px solid transparent;
-  border-radius: 6px;
+  border: none;
+  border-radius: 0;
   background: transparent;
   color: var(--header-white);
   font-weight: 600;
   letter-spacing: 0.02em;
+  text-decoration: none;
   cursor: pointer;
-  transition: background 0.2s, color 0.2s, border-color 0.2s;
 }
 
-.header__link:hover {
-  background: rgba(255, 255, 255, 0.15);
-  border-color: rgba(255, 255, 255, 0.4);
+.header__link::after {
+  content: '';
+  position: absolute;
+  left: 1.1rem;
+  right: 1.1rem;
+  bottom: 0.3rem;
+  height: 2px;
+  border-radius: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transition: transform 0.2s ease;
 }
 
+.header__link:hover,
 .header__link--active {
-  background: var(--header-white);
-  color: var(--header-navy);
+  background: transparent;
 }
 
-.header__link--active:hover {
-  background: var(--header-light);
+.header__link:hover::after,
+.header__link--active::after {
+  transform: scaleX(1);
 }
 
 .header__user:focus-visible,
@@ -198,8 +213,20 @@
     width: 100%;
     padding: 0.75rem 1rem;
     text-align: left;
-    text-decoration: none;
     font-size: 1rem;
+    text-underline-offset: 6px;
+    text-decoration-thickness: 2px;
+  }
+
+  /* In the sidebar the links are full width, so use a normal text
+     underline (it follows the word's length) instead of the bar */
+  .header__nav .header__link::after {
+    display: none;
+  }
+
+  .header__nav .header__link:hover,
+  .header__nav .header__link--active {
+    text-decoration: underline;
   }
 
   .header__backdrop {
