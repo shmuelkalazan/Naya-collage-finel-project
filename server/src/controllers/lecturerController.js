@@ -5,12 +5,20 @@ import Grade from '../models/Grade.js';
 import { httpError } from '../utils/httpError.js';
 
 const LESSON_FIELDS = ['title', 'type', 'date', 'startTime', 'endTime'];
-const STUDENT_FIELDS = { path: 'students', select: 'name email', options: { sort: { name: 1 } } };
+// The class's students, without deactivated ones (their records are kept, just hidden).
+// Only for reading: never save() a class loaded this way, or it could lose the hidden students.
+const ACTIVE_STUDENTS = {
+  path: 'students',
+  select: 'name email',
+  match: { status: 'active' },
+  options: { sort: { name: 1 } },
+};
 
 // --- Ownership checks: a lecturer may only touch their own classes ---
+// Archived classes are frozen, so for the lecturer they no longer exist.
 
 async function findOwnClass(classId, lecturerId) {
-  const cls = await Class.findOne({ _id: classId, lecturer: lecturerId });
+  const cls = await Class.findOne({ _id: classId, lecturer: lecturerId, archivedAt: null });
   if (!cls) throw httpError('Class not found', 404);
   return cls;
 }
@@ -19,6 +27,14 @@ async function findOwnLesson(lessonId, lecturerId) {
   const lesson = await Lesson.findById(lessonId);
   if (!lesson) throw httpError('Lesson not found', 404);
   const cls = await findOwnClass(lesson.class, lecturerId);
+  return { lesson, cls };
+}
+
+// The lesson, and its class with the active students filled in
+// (for the attendance and grade sheets)
+async function findOwnLessonWithStudents(lessonId, lecturerId) {
+  const { lesson, cls } = await findOwnLesson(lessonId, lecturerId);
+  await cls.populate(ACTIVE_STUDENTS);
   return { lesson, cls };
 }
 
@@ -42,12 +58,13 @@ function lessonWithClass(lesson, cls) {
   return { ...lesson.toJSON(), class: { _id: cls._id, name: cls.name } };
 }
 
-// Check that `records` is a list and every student in it belongs to the class
+// Check that `records` is a list and every student in it is an active student of the class.
+// `cls` must have its students filled in (findOwnLessonWithStudents).
 function parseRecords(body, cls) {
   const records = body?.records;
   if (!Array.isArray(records)) throw httpError('records must be a list');
 
-  const inClass = new Set(cls.students.map((s) => String(s._id ?? s)));
+  const inClass = new Set(cls.students.map((s) => String(s._id)));
   for (const record of records) {
     if (!inClass.has(String(record?.student))) {
       throw httpError('One of the students is not in this class');
@@ -60,7 +77,9 @@ function parseRecords(body, cls) {
 
 // GET /api/lecturer/classes - my classes
 export async function listMyClasses(req, res) {
-  const classes = await Class.find({ lecturer: req.user._id }).sort({ name: 1 });
+  const classes = await Class.find({ lecturer: req.user._id, archivedAt: null })
+    .populate({ ...ACTIVE_STUDENTS, select: '_id' })
+    .sort({ name: 1 });
   res.json({
     classes: classes.map((cls) => ({
       _id: cls._id,
@@ -73,7 +92,7 @@ export async function listMyClasses(req, res) {
 // GET /api/lecturer/classes/:id - one of my classes with its students
 export async function getMyClass(req, res) {
   const cls = await findOwnClass(req.params.id, req.user._id);
-  await cls.populate(STUDENT_FIELDS);
+  await cls.populate(ACTIVE_STUDENTS);
   res.json({ class: cls });
 }
 
@@ -135,8 +154,8 @@ export async function restoreLesson(req, res) {
 
 // --- Attendance ---
 
+// `cls` must have its students filled in (findOwnLessonWithStudents)
 async function attendanceView(lesson, cls) {
-  await cls.populate(STUDENT_FIELDS);
   const records = await Attendance.find({ lesson: lesson._id });
   const statusOf = new Map(records.map((r) => [String(r.student), r.status]));
 
@@ -153,14 +172,14 @@ async function attendanceView(lesson, cls) {
 
 // GET /api/lecturer/lessons/:id/attendance
 export async function getAttendance(req, res) {
-  const { lesson, cls } = await findOwnLesson(req.params.id, req.user._id);
+  const { lesson, cls } = await findOwnLessonWithStudents(req.params.id, req.user._id);
   res.json(await attendanceView(lesson, cls));
 }
 
 // PUT /api/lecturer/lessons/:id/attendance  { records: [{ student, status }] }
 // status null removes the mark
 export async function saveAttendance(req, res) {
-  const { lesson, cls } = await findOwnLesson(req.params.id, req.user._id);
+  const { lesson, cls } = await findOwnLessonWithStudents(req.params.id, req.user._id);
   assertNotCancelled(lesson);
   const records = parseRecords(req.body, cls);
 
@@ -181,8 +200,8 @@ function assertExam(lesson) {
   if (lesson.type !== 'exam') throw httpError('Grades can only be given for exams');
 }
 
+// `cls` must have its students filled in (findOwnLessonWithStudents)
 async function gradesView(lesson, cls) {
-  await cls.populate(STUDENT_FIELDS);
   const grades = await Grade.find({ lesson: lesson._id });
   const scoreOf = new Map(grades.map((g) => [String(g.student), g.score]));
 
@@ -199,7 +218,7 @@ async function gradesView(lesson, cls) {
 
 // GET /api/lecturer/lessons/:id/grades
 export async function getGrades(req, res) {
-  const { lesson, cls } = await findOwnLesson(req.params.id, req.user._id);
+  const { lesson, cls } = await findOwnLessonWithStudents(req.params.id, req.user._id);
   assertExam(lesson);
   res.json(await gradesView(lesson, cls));
 }
@@ -207,7 +226,7 @@ export async function getGrades(req, res) {
 // PUT /api/lecturer/lessons/:id/grades  { records: [{ student, score }] }
 // score null removes the grade
 export async function saveGrades(req, res) {
-  const { lesson, cls } = await findOwnLesson(req.params.id, req.user._id);
+  const { lesson, cls } = await findOwnLessonWithStudents(req.params.id, req.user._id);
   assertExam(lesson);
   assertNotCancelled(lesson);
   const records = parseRecords(req.body, cls);

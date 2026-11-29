@@ -16,13 +16,15 @@ const classSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
       default: null,
+      index: true, // "my classes" for a lecturer
     },
-    students: [
-      {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: 'User',
-      },
-    ],
+    students: {
+      type: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
+      index: true, // "the classes I'm in" for a student
+    },
+    // Instead of deleting: an archived (finished) class is frozen and hidden from
+    // lecturers and schedules, but students keep its grades and attendance.
+    archivedAt: { type: Date, default: null },
   },
   {
     timestamps: true,

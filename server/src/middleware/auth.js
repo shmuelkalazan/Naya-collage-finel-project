@@ -1,4 +1,4 @@
-import User from '../models/User.js';
+import User, { BLOCKED_STATUS_MESSAGES } from '../models/User.js';
 import { TOKEN_COOKIE, verifyToken } from '../utils/token.js';
 import { httpError } from '../utils/httpError.js';
 
@@ -21,8 +21,9 @@ export async function requireAuth(req, res, next) {
   if (!user) {
     throw httpError('User no longer exists', 401);
   }
+  // Checked on every request, so deactivating a user logs them out right away
   if (user.status !== 'active') {
-    throw httpError('Your account is waiting for admin approval', 403);
+    throw httpError(BLOCKED_STATUS_MESSAGES[user.status], 403);
   }
 
   req.user = user;

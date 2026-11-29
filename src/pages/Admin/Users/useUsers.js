@@ -7,7 +7,9 @@ const EMPTY_NEW = { name: '', email: '', password: '' }
 
 export function useUsers() {
   const [role, setRole] = useState('student')
-  const { data, error, loading, reload } = useFetch(`/admin/users?role=${role}&status=active`)
+  // 'active' or 'inactive' (deactivated)
+  const [status, setStatus] = useState('active')
+  const { data, error, loading, reload } = useFetch(`/admin/users?role=${role}&status=${status}`)
   const action = useAction(reload)
 
   // "Add" form
@@ -18,6 +20,11 @@ export function useUsers() {
 
   function changeRole(nextRole) {
     setRole(nextRole)
+    setEditingId(null)
+  }
+
+  function changeStatus(nextStatus) {
+    setStatus(nextStatus)
     setEditingId(null)
   }
 
@@ -58,14 +65,29 @@ export function useUsers() {
     if (ok) setEditingId(null)
   }
 
-  function remove(user) {
-    if (!window.confirm(`Delete ${user.name}? They will also be removed from their classes.`)) return
-    action.run(() => api(`/admin/users/${user._id}`, { method: 'DELETE' }))
+  // Instead of deleting: the user can't log in anymore, but nothing is lost
+  function deactivate(user) {
+    if (
+      !window.confirm(
+        `Deactivate ${user.name}? They won't be able to log in and will be hidden from their classes. ` +
+          'Their grades and attendance are kept, and you can reactivate them later.'
+      )
+    ) {
+      return
+    }
+    if (user._id === editingId) cancelEdit()
+    action.run(() => api(`/admin/users/${user._id}/deactivate`, { method: 'PATCH' }))
+  }
+
+  function reactivate(user) {
+    action.run(() => api(`/admin/users/${user._id}/reactivate`, { method: 'PATCH' }))
   }
 
   return {
     role,
     changeRole,
+    status,
+    changeStatus,
     users: data?.users ?? [],
     loading,
     error: error || action.error,
@@ -79,6 +101,7 @@ export function useUsers() {
     cancelEdit,
     handleEditChange,
     saveEdit,
-    remove,
+    deactivate,
+    reactivate,
   }
 }

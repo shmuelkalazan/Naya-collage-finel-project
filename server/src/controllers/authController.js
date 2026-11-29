@@ -1,4 +1,4 @@
-import User from '../models/User.js';
+import User, { BLOCKED_STATUS_MESSAGES } from '../models/User.js';
 import { signToken, setTokenCookie, clearTokenCookie } from '../utils/token.js';
 import { httpError } from '../utils/httpError.js';
 
@@ -38,7 +38,7 @@ export async function login(req, res) {
   }
 
   if (user.status !== 'active') {
-    throw httpError('Your account is waiting for admin approval', 403);
+    throw httpError(BLOCKED_STATUS_MESSAGES[user.status], 403);
   }
 
   sendSession(res, user);

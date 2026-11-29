@@ -8,8 +8,17 @@ export const MIN_PASSWORD_LENGTH = 8;
 export const ROLES = ['student', 'lecturer', 'admin'];
 // Users an admin is allowed to manage (admins are created with the createAdmin script)
 export const MANAGED_ROLES = ['student', 'lecturer'];
-// pending = registered, waiting for an admin to approve. Only active users can log in.
-export const STATUSES = ['pending', 'active'];
+// pending  = registered, waiting for an admin to approve
+// active   = can log in
+// inactive = deactivated by an admin (e.g. left the college). Can't log in, but their
+//            classes, grades and attendance are kept, so reactivating restores everything.
+export const STATUSES = ['pending', 'active', 'inactive'];
+
+// Why a user who isn't active can't log in
+export const BLOCKED_STATUS_MESSAGES = {
+  pending: 'Your account is waiting for admin approval',
+  inactive: 'This account has been deactivated. Please contact the college.',
+};
 
 const userSchema = new mongoose.Schema(
   {

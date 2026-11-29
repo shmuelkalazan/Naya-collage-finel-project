@@ -5,11 +5,36 @@ const ROLE_TABS = [
   { value: 'lecturer', label: 'Lecturers' },
 ]
 
-// Add, edit and delete students and lecturers
+const STATUS_TABS = [
+  { value: 'active', label: 'Active' },
+  { value: 'inactive', label: 'Deactivated' },
+]
+
+function Segmented({ label, tabs, value, onChange }) {
+  return (
+    <div className="segmented" role="group" aria-label={label}>
+      {tabs.map((tab) => (
+        <button
+          key={tab.value}
+          type="button"
+          className={'segmented__btn' + (value === tab.value ? ' segmented__btn--active' : '')}
+          aria-pressed={value === tab.value}
+          onClick={() => onChange(tab.value)}
+        >
+          {tab.label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+// Add, edit, deactivate and reactivate students and lecturers
 function Users() {
   const {
     role,
     changeRole,
+    status,
+    changeStatus,
     users,
     loading,
     error,
@@ -23,68 +48,66 @@ function Users() {
     cancelEdit,
     handleEditChange,
     saveEdit,
-    remove,
+    deactivate,
+    reactivate,
   } = useUsers()
 
   const roleLabel = role === 'student' ? 'student' : 'lecturer'
+  const showingActive = status === 'active'
 
   return (
     <div className="panel">
-      <div className="segmented" role="group" aria-label="Show">
-        {ROLE_TABS.map((tab) => (
-          <button
-            key={tab.value}
-            type="button"
-            className={'segmented__btn' + (role === tab.value ? ' segmented__btn--active' : '')}
-            aria-pressed={role === tab.value}
-            onClick={() => changeRole(tab.value)}
-          >
-            {tab.label}
-          </button>
-        ))}
+      <div className="toolbar">
+        <Segmented label="Role" tabs={ROLE_TABS} value={role} onChange={changeRole} />
+        <Segmented label="Status" tabs={STATUS_TABS} value={status} onChange={changeStatus} />
       </div>
 
-      <form className="panel-form" onSubmit={handleCreate}>
-        <h2>Add a {roleLabel}</h2>
-        <div className="panel-form__row">
-          <label className="field">
-            <span>Name</span>
-            <input name="name" value={newUser.name} onChange={handleNewChange} required />
-          </label>
-          <label className="field">
-            <span>Email</span>
-            <input
-              type="email"
-              name="email"
-              value={newUser.email}
-              onChange={handleNewChange}
-              required
-            />
-          </label>
-          <label className="field">
-            <span>Password</span>
-            <input
-              type="password"
-              name="password"
-              value={newUser.password}
-              onChange={handleNewChange}
-              autoComplete="new-password"
-              minLength={8}
-              required
-            />
-          </label>
-          <button type="submit" className="btn btn--primary" disabled={busy}>
-            Add
-          </button>
-        </div>
-      </form>
+      {/* New users are active, so the form is only on the Active list */}
+      {showingActive && (
+        <form className="panel-form" onSubmit={handleCreate}>
+          <h2>Add a {roleLabel}</h2>
+          <div className="panel-form__row">
+            <label className="field">
+              <span>Name</span>
+              <input name="name" value={newUser.name} onChange={handleNewChange} required />
+            </label>
+            <label className="field">
+              <span>Email</span>
+              <input
+                type="email"
+                name="email"
+                value={newUser.email}
+                onChange={handleNewChange}
+                required
+              />
+            </label>
+            <label className="field">
+              <span>Password</span>
+              <input
+                type="password"
+                name="password"
+                value={newUser.password}
+                onChange={handleNewChange}
+                autoComplete="new-password"
+                minLength={8}
+                required
+              />
+            </label>
+            <button type="submit" className="btn btn--primary" disabled={busy}>
+              Add
+            </button>
+          </div>
+        </form>
+      )}
 
       {error && <p className="form-error">{error}</p>}
 
       {loading ? (
         <p className="empty-note">Loading…</p>
       ) : users.length === 0 ? (
-        <p className="empty-note">No {roleLabel}s yet.</p>
+        <p className="empty-note">
+          {showingActive ? `No ${roleLabel}s yet.` : `No deactivated ${roleLabel}s.`}
+        </p>
       ) : (
         <div className="table-wrap">
           <table className="table">
@@ -147,7 +170,7 @@ function Users() {
                     </td>
                   </tr>
                 ) : (
-                  <tr key={user._id}>
+                  <tr key={user._id} className={showingActive ? undefined : 'table__row--muted'}>
                     <td>{user.name}</td>
                     <td>{user.email}</td>
                     <td className="table__actions">
@@ -159,14 +182,25 @@ function Users() {
                       >
                         Edit
                       </button>
-                      <button
-                        type="button"
-                        className="btn btn--danger btn--small"
-                        disabled={busy}
-                        onClick={() => remove(user)}
-                      >
-                        Delete
-                      </button>
+                      {showingActive ? (
+                        <button
+                          type="button"
+                          className="btn btn--danger btn--small"
+                          disabled={busy}
+                          onClick={() => deactivate(user)}
+                        >
+                          Deactivate
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          className="btn btn--primary btn--small"
+                          disabled={busy}
+                          onClick={() => reactivate(user)}
+                        >
+                          Reactivate
+                        </button>
+                      )}
                     </td>
                   </tr>
                 )

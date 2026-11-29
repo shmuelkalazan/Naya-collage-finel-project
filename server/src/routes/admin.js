@@ -5,12 +5,16 @@ import {
   createUser,
   updateUser,
   approveUser,
+  deactivateUser,
+  reactivateUser,
   deleteUser,
 } from '../controllers/adminUsersController.js';
 import {
   listClasses,
   createClass,
   updateClass,
+  archiveClass,
+  restoreClass,
   deleteClass,
   addStudent,
   removeStudent,
@@ -27,12 +31,20 @@ router.get('/users', listUsers);
 router.post('/users', createUser);
 router.patch('/users/:id', updateUser);
 router.patch('/users/:id/approve', approveUser);
+// Approved users are never deleted (that would erase their grades) - they are deactivated
+router.patch('/users/:id/deactivate', deactivateUser);
+router.patch('/users/:id/reactivate', reactivateUser);
+// Only for rejecting a pending registration
 router.delete('/users/:id', deleteUser);
 
 // Classes and their students
 router.get('/classes', listClasses);
 router.post('/classes', createClass);
 router.patch('/classes/:id', updateClass);
+// A class with lessons is archived instead of deleted (and can be restored)
+router.post('/classes/:id/archive', archiveClass);
+router.post('/classes/:id/restore', restoreClass);
+// Only for a class with no lessons yet
 router.delete('/classes/:id', deleteClass);
 router.post('/classes/:id/students', addStudent);
 router.delete('/classes/:id/students/:studentId', removeStudent);

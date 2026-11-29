@@ -37,8 +37,27 @@ export function useClasses() {
     )
   }
 
+  // Finished classes are archived: hidden from the lecturer and the schedule,
+  // but the students keep their grades and attendance
+  function archive(cls) {
+    if (
+      !window.confirm(
+        `Archive "${cls.name}"? It will be hidden from its lecturer and from the students' schedule. ` +
+          'Grades and attendance are kept, and you can restore it later.'
+      )
+    ) {
+      return
+    }
+    action.run(() => api(`/admin/classes/${cls._id}/archive`, { method: 'POST' }))
+  }
+
+  function restore(cls) {
+    action.run(() => api(`/admin/classes/${cls._id}/restore`, { method: 'POST' }))
+  }
+
+  // The server only allows this while the class has no lessons (e.g. created by mistake)
   function removeClass(cls) {
-    if (!window.confirm(`Delete the class "${cls.name}"?`)) return
+    if (!window.confirm(`Delete the class "${cls.name}"? This can't be undone.`)) return
     action.run(() => api(`/admin/classes/${cls._id}`, { method: 'DELETE' }))
   }
 
@@ -54,8 +73,11 @@ export function useClasses() {
     )
   }
 
+  const allClasses = classesReq.data?.classes ?? []
+
   return {
-    classes: classesReq.data?.classes ?? [],
+    classes: allClasses.filter((c) => !c.archivedAt),
+    archivedClasses: allClasses.filter((c) => c.archivedAt),
     lecturers: lecturersReq.data?.users ?? [],
     students: studentsReq.data?.users ?? [],
     loading: classesReq.loading,
@@ -66,6 +88,8 @@ export function useClasses() {
     handleCreate,
     rename,
     setLecturer,
+    archive,
+    restore,
     removeClass,
     addStudent,
     removeStudent,

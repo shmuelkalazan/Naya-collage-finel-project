@@ -8,6 +8,10 @@ function ClassCard({ cls, lecturers, students, busy, actions }) {
   const inClass = new Set(cls.students.map((s) => s._id))
   const available = students.filter((s) => !inClass.has(s._id))
 
+  // A deactivated lecturer isn't in the list of active lecturers,
+  // so add them as an extra option to keep the select showing who it is
+  const lecturerInactive = cls.lecturer && cls.lecturer.status !== 'active'
+
   async function handleAdd(e) {
     e.preventDefault()
     if (!studentToAdd) return
@@ -30,8 +34,17 @@ function ClassCard({ cls, lecturers, students, busy, actions }) {
           </button>
           <button
             type="button"
+            className="btn btn--outline btn--small"
+            disabled={busy}
+            onClick={() => actions.archive(cls)}
+          >
+            Archive
+          </button>
+          <button
+            type="button"
             className="btn btn--danger btn--small"
             disabled={busy}
+            title="Only possible while the class has no lessons"
             onClick={() => actions.removeClass(cls)}
           >
             Delete
@@ -47,6 +60,11 @@ function ClassCard({ cls, lecturers, students, busy, actions }) {
           onChange={(e) => actions.setLecturer(cls, e.target.value)}
         >
           <option value="">- No lecturer -</option>
+          {lecturerInactive && (
+            <option value={cls.lecturer._id} disabled>
+              {cls.lecturer.name} (deactivated)
+            </option>
+          )}
           {lecturers.map((l) => (
             <option key={l._id} value={l._id}>
               {l.name}
@@ -62,7 +80,17 @@ function ClassCard({ cls, lecturers, students, busy, actions }) {
         <ul className="class-card__students">
           {cls.students.map((student) => (
             <li key={student._id}>
-              <span>{student.name}</span>
+              <span>
+                {student.name}
+                {student.status !== 'active' && (
+                  <>
+                    {' '}
+                    <span className="badge badge--edited" title="Hidden from the lecturer until reactivated">
+                      Deactivated
+                    </span>
+                  </>
+                )}
+              </span>
               <button
                 type="button"
                 className="link-btn"

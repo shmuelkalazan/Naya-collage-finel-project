@@ -24,8 +24,10 @@ function countsForStudent(lesson) {
 
 // GET /api/student/lessons - lessons and exams of every class I'm in.
 // Cancelled and edited lessons are included, so the student sees what changed.
+// Archived (finished) classes are left out of the schedule, but their grades and
+// attendance still show in /grades and /attendance.
 export async function listMyLessons(req, res) {
-  const classIds = await Class.find({ students: req.user._id }).distinct('_id');
+  const classIds = await Class.find({ students: req.user._id, archivedAt: null }).distinct('_id');
   const lessons = await Lesson.find({ class: { $in: classIds } })
     .populate('class', 'name')
     .sort({ date: 1, startTime: 1 });

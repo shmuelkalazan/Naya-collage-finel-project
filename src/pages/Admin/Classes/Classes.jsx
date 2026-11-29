@@ -1,10 +1,62 @@
 import { useClasses } from './useClasses.js'
 import ClassCard from './ClassCard.jsx'
+import { formatDate } from '../../../utils/format.js'
 
-// Create classes, assign a lecturer, add or remove students
+// Finished classes: only their name and a Restore button
+function ArchivedClasses({ classes, busy, actions }) {
+  return (
+    <details className="section-gap">
+      <summary className="details-summary">Archived classes ({classes.length})</summary>
+      <div className="table-wrap section-gap-sm">
+        <table className="table">
+          <thead>
+            <tr>
+              <th>Class</th>
+              <th>Lecturer</th>
+              <th>Students</th>
+              <th>Archived on</th>
+              <th aria-label="Actions" />
+            </tr>
+          </thead>
+          <tbody>
+            {classes.map((cls) => (
+              <tr key={cls._id} className="table__row--muted">
+                <td>{cls.name}</td>
+                <td>{cls.lecturer?.name ?? '-'}</td>
+                <td>{cls.students.length}</td>
+                <td>{formatDate(cls.archivedAt)}</td>
+                <td className="table__actions">
+                  <button
+                    type="button"
+                    className="btn btn--outline btn--small"
+                    disabled={busy}
+                    onClick={() => actions.rename(cls)}
+                  >
+                    Rename
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn--primary btn--small"
+                    disabled={busy}
+                    onClick={() => actions.restore(cls)}
+                  >
+                    Restore
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </details>
+  )
+}
+
+// Create classes, assign a lecturer, add or remove students, archive finished classes
 function Classes() {
   const {
     classes,
+    archivedClasses,
     lecturers,
     students,
     loading,
@@ -47,7 +99,7 @@ function Classes() {
       {loading ? (
         <p className="empty-note">Loading…</p>
       ) : classes.length === 0 ? (
-        <p className="empty-note">No classes yet. Create the first one above.</p>
+        <p className="empty-note">No active classes. Create one above.</p>
       ) : (
         <div className="class-grid">
           {classes.map((cls) => (
@@ -61,6 +113,10 @@ function Classes() {
             />
           ))}
         </div>
+      )}
+
+      {!loading && archivedClasses.length > 0 && (
+        <ArchivedClasses classes={archivedClasses} busy={busy} actions={actions} />
       )}
     </div>
   )

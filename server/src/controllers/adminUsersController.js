@@ -1,7 +1,5 @@
 import User, { MANAGED_ROLES, STATUSES } from '../models/User.js';
-import Class from '../models/Class.js';
 import { httpError } from '../utils/httpError.js';
-import { deleteStudentRecords } from '../utils/cleanup.js';
 
 // Find a student or lecturer by id. Admins can't be managed through these routes.
 async function findManagedUser(id) {
@@ -12,7 +10,17 @@ async function findManagedUser(id) {
   return user;
 }
 
-// GET /api/admin/users?role=student|lecturer&status=pending|active
+// Move a user from one status to another, e.g. active -> inactive.
+// Fails if the user isn't in the expected status (e.g. deactivating twice).
+async function changeStatus(id, from, to, wrongStatusMessage) {
+  const user = await findManagedUser(id);
+  if (user.status !== from) throw httpError(wrongStatusMessage);
+  user.status = to;
+  await user.save();
+  return user;
+}
+
+// GET /api/admin/users?role=student|lecturer&status=pending|active|inactive
 export async function listUsers(req, res) {
   const { role, status } = req.query;
   const filter = { role: { $in: MANAGED_ROLES } };
@@ -74,16 +82,28 @@ export async function approveUser(req, res) {
   res.json({ user });
 }
 
-// DELETE /api/admin/users/:id - delete a user, or reject a pending registration
+// PATCH /api/admin/users/:id/deactivate - instead of deleting: the user can't log in
+// and disappears from class lists, but their classes, grades and attendance are kept
+export async function deactivateUser(req, res) {
+  const user = await changeStatus(req.params.id, 'active', 'inactive', 'Only active users can be deactivated');
+  res.json({ user });
+}
+
+// PATCH /api/admin/users/:id/reactivate - undo a deactivate, everything comes back
+export async function reactivateUser(req, res) {
+  const user = await changeStatus(req.params.id, 'inactive', 'active', 'This user is not deactivated');
+  res.json({ user });
+}
+
+// DELETE /api/admin/users/:id - reject a pending registration.
+// Approved users are deactivated instead, so their grades and attendance are never lost.
+// (A pending user can't be in a class yet, so there is nothing else to clean up.)
 export async function deleteUser(req, res) {
   const user = await findManagedUser(req.params.id);
+  if (user.status !== 'pending') {
+    throw httpError('Approved users can not be deleted. Deactivate them instead.');
+  }
 
-  // Remove the user from every class they were in
-  await Class.updateMany({ students: user._id }, { $pull: { students: user._id } });
-  await Class.updateMany({ lecturer: user._id }, { $set: { lecturer: null } });
-  // ...and their attendance and grades
-  await deleteStudentRecords(user._id);
   await user.deleteOne();
-
-  res.json({ message: 'User deleted' });
+  res.json({ message: 'Registration rejected' });
 }

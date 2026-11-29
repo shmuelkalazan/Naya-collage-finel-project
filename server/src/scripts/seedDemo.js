@@ -3,7 +3,7 @@
 //   3 admins, 4 lecturers, 4 classes, 50 students,
 //   14 lessons per class (past + upcoming), 5 exams, a few of them edited or cancelled,
 //   attendance for every lesson that already happened, grades for past exams,
-//   3 pending registrations and 10 leads.
+//   3 pending registrations, 2 deactivated students (who keep their records) and 10 leads.
 //
 // Usage (from the project root):
 //   npm run seed-demo --prefix server              -> add the demo data
@@ -32,6 +32,9 @@ const DEMO_EMAIL = /@naya\.demo$/;
 
 const ADMIN_COUNT = 3;
 const STUDENT_COUNT = 50;
+// The last students are deactivated after their grades and attendance are created,
+// so the admin's "Deactivated" list isn't empty (they are hidden from lecturers)
+const INACTIVE_STUDENT_COUNT = 2;
 const LESSONS_PER_CLASS = 14; // one every 4 days: about 10 in the past, 4 upcoming
 
 // One lecturer per class
@@ -383,6 +386,10 @@ async function seed() {
   await Attendance.insertMany(attendanceDocs);
   await Grade.insertMany(gradeDocs);
 
+  // --- Deactivated students: they keep their classes, grades and attendance ---
+  const inactiveIds = students.slice(-INACTIVE_STUDENT_COUNT).map((s) => s._id);
+  await User.updateMany({ _id: { $in: inactiveIds } }, { $set: { status: 'inactive' } });
+
   // --- Leads from the Contact Us form ---
   await Lead.insertMany(
     LEADS.map((lead, i) => ({
@@ -394,7 +401,7 @@ async function seed() {
 
   const examCount = lessons.filter((l) => l.type === 'exam').length;
   console.log('Demo data created:');
-  console.log(`  ${admins.length} admins, ${lecturers.length} lecturers, ${students.length} students (+${PENDING.length} pending)`);
+  console.log(`  ${admins.length} admins, ${lecturers.length} lecturers, ${students.length} students (${INACTIVE_STUDENT_COUNT} of them deactivated, +${PENDING.length} pending)`);
   console.log(`  ${classes.length} classes, ${lessons.length - examCount} lessons, ${examCount} exams`);
   console.log(`  ${EDITED.length} edited, ${CANCELLED.length} cancelled`);
   console.log(`  ${attendanceDocs.length} attendance records, ${gradeDocs.length} grades, ${LEADS.length} leads`);
