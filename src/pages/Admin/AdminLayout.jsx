@@ -9,7 +9,7 @@ const TABS = [
 ]
 
 function tabClass({ isActive }) {
-  return 'admin-tabs__link' + (isActive ? ' admin-tabs__link--active' : '')
+  return 'tabs__link' + (isActive ? ' tabs__link--active' : '')
 }
 
 // Shared frame for all admin pages: title + tabs, the chosen page shows below
@@ -18,7 +18,7 @@ function AdminLayout() {
     <section className="page">
       <h1 className="page__title">Admin</h1>
 
-      <nav className="admin-tabs" aria-label="Admin sections">
+      <nav className="tabs" aria-label="Admin sections">
         {TABS.map((tab) => (
           <NavLink key={tab.to} to={tab.to} className={tabClass}>
             {tab.label}

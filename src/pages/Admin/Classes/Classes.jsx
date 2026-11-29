@@ -17,10 +17,10 @@ function Classes() {
   } = useClasses()
 
   return (
-    <div className="admin-panel">
-      <form className="admin-form" onSubmit={handleCreate}>
+    <div className="panel">
+      <form className="panel-form" onSubmit={handleCreate}>
         <h2>New class</h2>
-        <div className="admin-form__row">
+        <div className="panel-form__row">
           <label className="field">
             <span>Class name</span>
             <input name="name" value={newClass.name} onChange={handleNewChange} required />
@@ -45,9 +45,9 @@ function Classes() {
       {error && <p className="form-error">{error}</p>}
 
       {loading ? (
-        <p className="admin-empty">Loading…</p>
+        <p className="empty-note">Loading…</p>
       ) : classes.length === 0 ? (
-        <p className="admin-empty">No classes yet. Create the first one above.</p>
+        <p className="empty-note">No classes yet. Create the first one above.</p>
       ) : (
         <div className="class-grid">
           {classes.map((cls) => (

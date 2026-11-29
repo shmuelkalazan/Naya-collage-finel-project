@@ -29,7 +29,7 @@ function Users() {
   const roleLabel = role === 'student' ? 'student' : 'lecturer'
 
   return (
-    <div className="admin-panel">
+    <div className="panel">
       <div className="segmented" role="group" aria-label="Show">
         {ROLE_TABS.map((tab) => (
           <button
@@ -44,9 +44,9 @@ function Users() {
         ))}
       </div>
 
-      <form className="admin-form" onSubmit={handleCreate}>
+      <form className="panel-form" onSubmit={handleCreate}>
         <h2>Add a {roleLabel}</h2>
-        <div className="admin-form__row">
+        <div className="panel-form__row">
           <label className="field">
             <span>Name</span>
             <input name="name" value={newUser.name} onChange={handleNewChange} required />
@@ -81,9 +81,9 @@ function Users() {
       {error && <p className="form-error">{error}</p>}
 
       {loading ? (
-        <p className="admin-empty">Loading…</p>
+        <p className="empty-note">Loading…</p>
       ) : users.length === 0 ? (
-        <p className="admin-empty">No {roleLabel}s yet.</p>
+        <p className="empty-note">No {roleLabel}s yet.</p>
       ) : (
         <div className="table-wrap">
           <table className="table">

@@ -1,0 +1,198 @@
+import Class from '../models/Class.js';
+import Lesson from '../models/Lesson.js';
+import Attendance, { ATTENDANCE_STATUSES } from '../models/Attendance.js';
+import Grade from '../models/Grade.js';
+import { httpError } from '../utils/httpError.js';
+import { deleteLessons } from '../utils/cleanup.js';
+
+const LESSON_FIELDS = ['title', 'type', 'date', 'startTime', 'endTime'];
+const STUDENT_FIELDS = { path: 'students', select: 'name email', options: { sort: { name: 1 } } };
+
+// --- Ownership checks: a lecturer may only touch their own classes ---
+
+async function findOwnClass(classId, lecturerId) {
+  const cls = await Class.findOne({ _id: classId, lecturer: lecturerId });
+  if (!cls) throw httpError('Class not found', 404);
+  return cls;
+}
+
+async function findOwnLesson(lessonId, lecturerId) {
+  const lesson = await Lesson.findById(lessonId);
+  if (!lesson) throw httpError('Lesson not found', 404);
+  const cls = await findOwnClass(lesson.class, lecturerId);
+  return { lesson, cls };
+}
+
+function pickLessonFields(body = {}) {
+  const fields = {};
+  for (const key of LESSON_FIELDS) {
+    if (body[key] !== undefined) fields[key] = body[key];
+  }
+  return fields;
+}
+
+// The lesson plus its class name (for page titles and "back" links)
+function lessonWithClass(lesson, cls) {
+  return { ...lesson.toJSON(), class: { _id: cls._id, name: cls.name } };
+}
+
+// Check that `records` is a list and every student in it belongs to the class
+function parseRecords(body, cls) {
+  const records = body?.records;
+  if (!Array.isArray(records)) throw httpError('records must be a list');
+
+  const inClass = new Set(cls.students.map((s) => String(s._id ?? s)));
+  for (const record of records) {
+    if (!inClass.has(String(record?.student))) {
+      throw httpError('One of the students is not in this class');
+    }
+  }
+  return records;
+}
+
+// --- Classes ---
+
+// GET /api/lecturer/classes - my classes
+export async function listMyClasses(req, res) {
+  const classes = await Class.find({ lecturer: req.user._id }).sort({ name: 1 });
+  res.json({
+    classes: classes.map((cls) => ({
+      _id: cls._id,
+      name: cls.name,
+      studentCount: cls.students.length,
+    })),
+  });
+}
+
+// GET /api/lecturer/classes/:id - one of my classes with its students
+export async function getMyClass(req, res) {
+  const cls = await findOwnClass(req.params.id, req.user._id);
+  await cls.populate(STUDENT_FIELDS);
+  res.json({ class: cls });
+}
+
+// --- Lessons and exams ---
+
+// GET /api/lecturer/classes/:id/lessons - sorted by date and time
+export async function listLessons(req, res) {
+  const cls = await findOwnClass(req.params.id, req.user._id);
+  const lessons = await Lesson.find({ class: cls._id }).sort({ date: 1, startTime: 1 });
+  res.json({ lessons });
+}
+
+// POST /api/lecturer/classes/:id/lessons  { title, type, date, startTime, endTime }
+export async function createLesson(req, res) {
+  const cls = await findOwnClass(req.params.id, req.user._id);
+  const lesson = await Lesson.create({ ...pickLessonFields(req.body), class: cls._id });
+  res.status(201).json({ lesson });
+}
+
+// PATCH /api/lecturer/lessons/:id  { title?, type?, date?, startTime?, endTime? }
+export async function updateLesson(req, res) {
+  const { lesson } = await findOwnLesson(req.params.id, req.user._id);
+  lesson.set(pickLessonFields(req.body));
+
+  // An exam that became a regular lesson can't have grades any more
+  const examRemoved = lesson.isModified('type') && lesson.type === 'lesson';
+  await lesson.save();
+  if (examRemoved) await Grade.deleteMany({ lesson: lesson._id });
+
+  res.json({ lesson });
+}
+
+// DELETE /api/lecturer/lessons/:id - also deletes its attendance and grades
+export async function deleteLesson(req, res) {
+  const { lesson } = await findOwnLesson(req.params.id, req.user._id);
+  await deleteLessons({ _id: lesson._id });
+  res.json({ message: 'Lesson deleted' });
+}
+
+// --- Attendance ---
+
+async function attendanceView(lesson, cls) {
+  await cls.populate(STUDENT_FIELDS);
+  const records = await Attendance.find({ lesson: lesson._id });
+  const statusOf = new Map(records.map((r) => [String(r.student), r.status]));
+
+  return {
+    lesson: lessonWithClass(lesson, cls),
+    students: cls.students.map((s) => ({
+      _id: s._id,
+      name: s.name,
+      email: s.email,
+      status: statusOf.get(String(s._id)) ?? null, // null = not marked yet
+    })),
+  };
+}
+
+// GET /api/lecturer/lessons/:id/attendance
+export async function getAttendance(req, res) {
+  const { lesson, cls } = await findOwnLesson(req.params.id, req.user._id);
+  res.json(await attendanceView(lesson, cls));
+}
+
+// PUT /api/lecturer/lessons/:id/attendance  { records: [{ student, status }] }
+// status null removes the mark
+export async function saveAttendance(req, res) {
+  const { lesson, cls } = await findOwnLesson(req.params.id, req.user._id);
+  const records = parseRecords(req.body, cls);
+
+  const ops = records.map(({ student, status }) => {
+    const filter = { lesson: lesson._id, student };
+    if (status === null) return { deleteOne: { filter } };
+    if (!ATTENDANCE_STATUSES.includes(status)) throw httpError('Invalid attendance status');
+    return { updateOne: { filter, update: { $set: { status } }, upsert: true } };
+  });
+  if (ops.length) await Attendance.bulkWrite(ops);
+
+  res.json(await attendanceView(lesson, cls));
+}
+
+// --- Grades (exams only) ---
+
+function assertExam(lesson) {
+  if (lesson.type !== 'exam') throw httpError('Grades can only be given for exams');
+}
+
+async function gradesView(lesson, cls) {
+  await cls.populate(STUDENT_FIELDS);
+  const grades = await Grade.find({ lesson: lesson._id });
+  const scoreOf = new Map(grades.map((g) => [String(g.student), g.score]));
+
+  return {
+    lesson: lessonWithClass(lesson, cls),
+    students: cls.students.map((s) => ({
+      _id: s._id,
+      name: s.name,
+      email: s.email,
+      score: scoreOf.get(String(s._id)) ?? null, // null = no grade yet
+    })),
+  };
+}
+
+// GET /api/lecturer/lessons/:id/grades
+export async function getGrades(req, res) {
+  const { lesson, cls } = await findOwnLesson(req.params.id, req.user._id);
+  assertExam(lesson);
+  res.json(await gradesView(lesson, cls));
+}
+
+// PUT /api/lecturer/lessons/:id/grades  { records: [{ student, score }] }
+// score null removes the grade
+export async function saveGrades(req, res) {
+  const { lesson, cls } = await findOwnLesson(req.params.id, req.user._id);
+  assertExam(lesson);
+  const records = parseRecords(req.body, cls);
+
+  const ops = records.map(({ student, score }) => {
+    const filter = { lesson: lesson._id, student };
+    if (score === null) return { deleteOne: { filter } };
+    if (typeof score !== 'number' || !(score >= 0 && score <= 100)) {
+      throw httpError('Scores must be numbers between 0 and 100');
+    }
+    return { updateOne: { filter, update: { $set: { score } }, upsert: true } };
+  });
+  if (ops.length) await Grade.bulkWrite(ops);
+
+  res.json(await gradesView(lesson, cls));
+}

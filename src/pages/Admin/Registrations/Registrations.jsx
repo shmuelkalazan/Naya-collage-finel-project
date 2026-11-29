@@ -1,19 +1,19 @@
 import { useRegistrations } from './useRegistrations.js'
-import { formatDate } from '../formatDate.js'
+import { formatDate } from '../../../utils/format.js'
 
 // Approve or reject people who registered on the site (אישור נרשמים)
 function Registrations() {
   const { users, loading, error, busy, approve, reject } = useRegistrations()
 
   return (
-    <div className="admin-panel">
+    <div className="panel">
       <h2>Waiting for approval</h2>
       {error && <p className="form-error">{error}</p>}
 
       {loading ? (
-        <p className="admin-empty">Loading…</p>
+        <p className="empty-note">Loading…</p>
       ) : users.length === 0 ? (
-        <p className="admin-empty">No registrations waiting for approval.</p>
+        <p className="empty-note">No registrations waiting for approval.</p>
       ) : (
         <div className="table-wrap">
           <table className="table">

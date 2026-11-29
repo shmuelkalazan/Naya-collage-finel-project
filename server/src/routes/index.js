@@ -2,6 +2,7 @@ import { Router } from 'express';
 import mongoose from 'mongoose';
 import authRouter from './auth.js';
 import adminRouter from './admin.js';
+import lecturerRouter from './lecturer.js';
 import { createLead } from '../controllers/leadsController.js';
 
 const router = Router();
@@ -24,5 +25,8 @@ router.post('/leads', createLead);
 
 // /api/admin/... - admin only
 router.use('/admin', adminRouter);
+
+// /api/lecturer/... - lecturer only
+router.use('/lecturer', lecturerRouter);
 
 export default router;

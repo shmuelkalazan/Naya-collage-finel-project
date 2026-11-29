@@ -12,8 +12,13 @@ import Registrations from './pages/Admin/Registrations/Registrations.jsx'
 import Users from './pages/Admin/Users/Users.jsx'
 import Classes from './pages/Admin/Classes/Classes.jsx'
 import Leads from './pages/Admin/Leads/Leads.jsx'
+import MyClasses from './pages/Lecturer/MyClasses/MyClasses.jsx'
+import ClassDetails from './pages/Lecturer/ClassDetails/ClassDetails.jsx'
+import Attendance from './pages/Lecturer/Attendance/Attendance.jsx'
+import Grades from './pages/Lecturer/Grades/Grades.jsx'
 import './App.css'
 import './pages/Pages.css'
+import './pages/Dashboard.css'
 
 function App() {
   return (
@@ -41,6 +46,14 @@ function App() {
             <Route path="users" element={<Users />} />
             <Route path="classes" element={<Classes />} />
             <Route path="leads" element={<Leads />} />
+          </Route>
+
+          {/* Lecturer only */}
+          <Route path="/lecturer" element={<ProtectedRoute roles={['lecturer']} />}>
+            <Route index element={<MyClasses />} />
+            <Route path="classes/:classId" element={<ClassDetails />} />
+            <Route path="lessons/:lessonId/attendance" element={<Attendance />} />
+            <Route path="lessons/:lessonId/grades" element={<Grades />} />
           </Route>
 
           <Route path="*" element={<NotFound />} />

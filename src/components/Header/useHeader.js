@@ -13,7 +13,11 @@ const GUEST_ITEMS = [
   { to: '/register', label: 'Register' },
 ]
 
-const ADMIN_ITEMS = [{ to: '/admin', label: 'Admin' }]
+// Extra links for each role, shown after Home
+const ROLE_ITEMS = {
+  admin: [{ to: '/admin', label: 'Admin' }],
+  lecturer: [{ to: '/lecturer', label: 'My Classes' }],
+}
 
 export function useHeader() {
   const { user, loading, logout } = useAuth()
@@ -24,7 +28,7 @@ export function useHeader() {
   const items = [
     PUBLIC_ITEMS[0],
     ...(user || loading ? [] : GUEST_ITEMS),
-    ...(user?.role === 'admin' ? ADMIN_ITEMS : []),
+    ...(ROLE_ITEMS[user?.role] ?? []),
     ...PUBLIC_ITEMS.slice(1),
   ]
 

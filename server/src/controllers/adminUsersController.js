@@ -1,6 +1,7 @@
 import User, { MANAGED_ROLES, STATUSES } from '../models/User.js';
 import Class from '../models/Class.js';
 import { httpError } from '../utils/httpError.js';
+import { deleteStudentRecords } from '../utils/cleanup.js';
 
 // Find a student or lecturer by id. Admins can't be managed through these routes.
 async function findManagedUser(id) {
@@ -69,6 +70,8 @@ export async function deleteUser(req, res) {
   // Remove the user from every class they were in
   await Class.updateMany({ students: user._id }, { $pull: { students: user._id } });
   await Class.updateMany({ lecturer: user._id }, { $set: { lecturer: null } });
+  // ...and their attendance and grades
+  await deleteStudentRecords(user._id);
   await user.deleteOne();
 
   res.json({ message: 'User deleted' });

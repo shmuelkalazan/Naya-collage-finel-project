@@ -1,6 +1,7 @@
 import Class from '../models/Class.js';
 import User from '../models/User.js';
 import { httpError } from '../utils/httpError.js';
+import { deleteLessons } from '../utils/cleanup.js';
 
 // Fills in the lecturer's and students' names instead of returning only their ids
 function withPeople(query) {
@@ -58,9 +59,10 @@ export async function updateClass(req, res) {
   res.json({ class: await withPeople(Class.findById(cls._id)) });
 }
 
-// DELETE /api/admin/classes/:id
+// DELETE /api/admin/classes/:id - also deletes its lessons, attendance and grades
 export async function deleteClass(req, res) {
   const cls = await findClass(req.params.id);
+  await deleteLessons({ class: cls._id });
   await cls.deleteOne();
   res.json({ message: 'Class deleted' });
 }

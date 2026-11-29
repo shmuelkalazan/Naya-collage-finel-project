@@ -57,7 +57,7 @@ function ClassCard({ cls, lecturers, students, busy, actions }) {
 
       <p className="class-card__label">Students ({cls.students.length})</p>
       {cls.students.length === 0 ? (
-        <p className="admin-empty">No students in this class yet.</p>
+        <p className="empty-note">No students in this class yet.</p>
       ) : (
         <ul className="class-card__students">
           {cls.students.map((student) => (

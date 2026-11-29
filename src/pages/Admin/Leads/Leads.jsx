@@ -1,19 +1,19 @@
 import { useLeads } from './useLeads.js'
-import { formatDate } from '../formatDate.js'
+import { formatDate } from '../../../utils/format.js'
 
 // Messages sent through the Contact Us form (מתעניינים)
 function Leads() {
   const { leads, loading, error, busy, toggleHandled, remove } = useLeads()
 
   return (
-    <div className="admin-panel">
+    <div className="panel">
       <h2>Leads from the Contact Us form</h2>
       {error && <p className="form-error">{error}</p>}
 
       {loading ? (
-        <p className="admin-empty">Loading…</p>
+        <p className="empty-note">Loading…</p>
       ) : leads.length === 0 ? (
-        <p className="admin-empty">No messages yet.</p>
+        <p className="empty-note">No messages yet.</p>
       ) : (
         <div className="table-wrap">
           <table className="table">
