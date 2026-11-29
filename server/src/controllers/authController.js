@@ -1,21 +1,18 @@
-import User, { BLOCKED_STATUS_MESSAGES } from '../models/User.js';
+// HTTP layer for /api/auth: reads the request, calls authService, sends the answer.
+// The login cookie is set here (it is part of HTTP); the rules are in the service.
+import * as authService from '../services/authService.js';
 import { signToken, setTokenCookie, clearTokenCookie } from '../utils/token.js';
-import { httpError } from '../utils/httpError.js';
 
 // Log the user in: the token goes into an httpOnly cookie, not the response body.
-function sendSession(res, user, status = 200) {
+function sendSession(res, user) {
   setTokenCookie(res, signToken(user.id));
-  res.status(status).json({ user });
+  res.json({ user });
 }
 
 // POST /api/auth/register  { name, email, password }
-// Creates a pending user. When approving, the admin decides if they are a
-// student or a lecturer. They can log in only after that approval.
 export async function register(req, res) {
-  const { name, email, password } = req.body || {};
-
-  // Only pick the allowed fields - never let the client set "role" or "status".
-  await User.create({ name, email, password });
+  const user = await authService.register(req.body || {});
+  req.log.info({ event: 'auth.registered', newUserId: String(user._id) }, 'New registration');
   res.status(201).json({
     message: 'Registration received! You can log in after an admin approves your account.',
   });
@@ -23,24 +20,17 @@ export async function register(req, res) {
 
 // POST /api/auth/login  { email, password }
 export async function login(req, res) {
-  const { email, password } = req.body || {};
-  // Must be non-empty strings (a number or object would crash bcrypt with a 500)
-  if (typeof email !== 'string' || typeof password !== 'string' || !email || !password) {
-    throw httpError('Email and password are required');
+  let user;
+  try {
+    user = await authService.login(req.body || {});
+  } catch (err) {
+    // Many failures for one email = someone may be guessing its password
+    const email = typeof req.body?.email === 'string' ? req.body.email.toLowerCase().trim() : undefined;
+    req.log.warn({ event: 'auth.login_failed', email, reason: err.message }, 'Login failed');
+    throw err;
   }
 
-  const user = await User.findOne({ email: email.toLowerCase().trim() }).select('+password');
-
-  // Same message for "no such user" and "wrong password", so attackers
-  // can't find out which emails are registered.
-  if (!user || !(await user.comparePassword(password))) {
-    throw httpError('Invalid email or password', 401);
-  }
-
-  if (user.status !== 'active') {
-    throw httpError(BLOCKED_STATUS_MESSAGES[user.status], 403);
-  }
-
+  req.log.info({ event: 'auth.login', userId: String(user._id), role: user.role }, 'Logged in');
   sendSession(res, user);
 }
 
@@ -51,39 +41,20 @@ export function logout(req, res) {
 }
 
 // GET /api/auth/me  (requires login) - returns the current user
-export async function me(req, res) {
+export function me(req, res) {
   res.json({ user: req.user });
 }
 
-// PATCH /api/auth/me  { name }  (requires login) - edit my own profile.
-// Only the name: the email is what the user logs in with, so only an admin changes it.
+// PATCH /api/auth/me  { name }  (requires login) - edit my own profile
 export async function updateMe(req, res) {
-  const { name } = req.body || {};
-  if (name === undefined) throw httpError('Nothing to update');
-
-  req.user.name = name; // validated by the User model (2-50 characters)
-  await req.user.save();
-  res.json({ user: req.user });
+  const user = await authService.updateProfile(req.user, { name: req.body?.name });
+  res.json({ user });
 }
 
 // POST /api/auth/change-password  { currentPassword, newPassword }  (requires login)
 // Logs out every other device; this one gets a fresh cookie so it stays logged in.
 export async function changePassword(req, res) {
-  const { currentPassword, newPassword } = req.body || {};
-  if (typeof currentPassword !== 'string' || typeof newPassword !== 'string' || !currentPassword || !newPassword) {
-    throw httpError('Current and new password are required');
-  }
-
-  const user = await User.findById(req.user._id).select('+password');
-  // 400, not 401: the user is logged in, they only typed the wrong password
-  if (!(await user.comparePassword(currentPassword))) {
-    throw httpError('Your current password is incorrect');
-  }
-  if (newPassword === currentPassword) {
-    throw httpError('The new password must be different from the current one');
-  }
-
-  user.password = newPassword; // validated and hashed by the User model
-  await user.save();
+  const user = await authService.changePassword(req.user._id, req.body || {});
+  req.log.info({ event: 'auth.password_changed' }, 'Password changed');
   sendSession(res, user);
 }

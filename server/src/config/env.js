@@ -13,6 +13,8 @@ export const config = {
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
   // Number of reverse proxies in front of the server (0 = none, e.g. locally)
   trustProxy: Number(process.env.TRUST_PROXY) || 0,
+  // trace | debug | info | warn | error | fatal | silent
+  logLevel: process.env.LOG_LEVEL,
 };
 
 // NODE_ENV has no default on purpose: forgetting it on a real server must not
@@ -22,6 +24,10 @@ if (!NODE_ENVS.includes(config.nodeEnv)) {
     `NODE_ENV must be one of ${NODE_ENVS.join(', ')}. Add it to server/.env (see .env.example).`
   );
 }
+
+// Default log level: everything while developing, the important lines on a real server,
+// nothing during the tests (so their output stays readable)
+config.logLevel ??= { development: 'debug', production: 'info', test: 'silent' }[config.nodeEnv];
 
 if (!config.jwtSecret) {
   throw new Error('JWT_SECRET is missing. Add it to server/.env (see .env.example).');

@@ -1,109 +1,57 @@
-import User, { MANAGED_ROLES, STATUSES } from '../models/User.js';
-import { httpError } from '../utils/httpError.js';
+// HTTP layer for /api/admin/users: reads the request, calls userService, sends the answer.
+// Every change is logged with the admin who made it (req.log adds their id).
+import * as userService from '../services/userService.js';
 
-// Find a student or lecturer by id. Admins can't be managed through these routes.
-async function findManagedUser(id) {
-  const user = await User.findById(id);
-  if (!user || !MANAGED_ROLES.includes(user.role)) {
-    throw httpError('User not found', 404);
-  }
-  return user;
-}
-
-// Move a user from one status to another, e.g. active -> inactive.
-// Fails if the user isn't in the expected status (e.g. deactivating twice).
-async function changeStatus(id, from, to, wrongStatusMessage) {
-  const user = await findManagedUser(id);
-  if (user.status !== from) throw httpError(wrongStatusMessage);
-  user.status = to;
-  await user.save();
-  return user;
+function logChange(req, event, user, message) {
+  req.log.info({ event, targetUserId: String(user._id), targetRole: user.role }, message);
 }
 
 // GET /api/admin/users?role=student|lecturer&status=pending|active|inactive
 export async function listUsers(req, res) {
   const { role, status } = req.query;
-  const filter = { role: { $in: MANAGED_ROLES } };
-
-  if (role) {
-    if (!MANAGED_ROLES.includes(role)) throw httpError('Invalid role');
-    filter.role = role;
-  }
-  if (status) {
-    if (!STATUSES.includes(status)) throw httpError('Invalid status');
-    filter.status = status;
-  }
-
-  const users = await User.find(filter).sort({ name: 1 });
+  const users = await userService.listUsers({ role, status });
   res.json({ users });
 }
 
 // POST /api/admin/users  { name, email, password, role }
-// Users added by the admin are active right away.
 export async function createUser(req, res) {
-  const { name, email, password, role } = req.body || {};
-  if (!MANAGED_ROLES.includes(role)) {
-    throw httpError('Role must be student or lecturer');
-  }
-
-  const user = await User.create({ name, email, password, role, status: 'active' });
+  const user = await userService.createUser(req.body || {});
+  logChange(req, 'user.created', user, 'User created');
   res.status(201).json({ user });
 }
 
 // PATCH /api/admin/users/:id  { name?, email?, password? }
 export async function updateUser(req, res) {
-  const user = await findManagedUser(req.params.id);
   const { name, email, password } = req.body || {};
-
-  if (name !== undefined) user.name = name;
-  if (email !== undefined) user.email = email;
-  if (password) user.password = password; // hashed by the pre-save hook
-
-  await user.save();
+  const user = await userService.updateUser(req.params.id, { name, email, password });
+  logChange(req, password ? 'user.password_reset' : 'user.updated', user, password ? 'Password reset by admin' : 'User updated');
   res.json({ user });
 }
 
-// PATCH /api/admin/users/:id/approve  { role } - approve a pending registration.
-// The admin decides here whether the new user is a student or a lecturer.
+// PATCH /api/admin/users/:id/approve  { role }
 export async function approveUser(req, res) {
-  const { role } = req.body || {};
-  if (!MANAGED_ROLES.includes(role)) {
-    throw httpError('Choose a role: student or lecturer');
-  }
-
-  const user = await findManagedUser(req.params.id);
-  if (user.status !== 'pending') {
-    throw httpError('This user is already approved');
-  }
-
-  user.role = role;
-  user.status = 'active';
-  await user.save();
+  const user = await userService.approveUser(req.params.id, req.body?.role);
+  logChange(req, 'user.approved', user, 'Registration approved');
   res.json({ user });
 }
 
-// PATCH /api/admin/users/:id/deactivate - instead of deleting: the user can't log in
-// and disappears from class lists, but their classes, grades and attendance are kept
+// PATCH /api/admin/users/:id/deactivate
 export async function deactivateUser(req, res) {
-  const user = await changeStatus(req.params.id, 'active', 'inactive', 'Only active users can be deactivated');
+  const user = await userService.deactivateUser(req.params.id);
+  logChange(req, 'user.deactivated', user, 'User deactivated');
   res.json({ user });
 }
 
-// PATCH /api/admin/users/:id/reactivate - undo a deactivate, everything comes back
+// PATCH /api/admin/users/:id/reactivate
 export async function reactivateUser(req, res) {
-  const user = await changeStatus(req.params.id, 'inactive', 'active', 'This user is not deactivated');
+  const user = await userService.reactivateUser(req.params.id);
+  logChange(req, 'user.reactivated', user, 'User reactivated');
   res.json({ user });
 }
 
-// DELETE /api/admin/users/:id - reject a pending registration.
-// Approved users are deactivated instead, so their grades and attendance are never lost.
-// (A pending user can't be in a class yet, so there is nothing else to clean up.)
+// DELETE /api/admin/users/:id - reject a pending registration
 export async function deleteUser(req, res) {
-  const user = await findManagedUser(req.params.id);
-  if (user.status !== 'pending') {
-    throw httpError('Approved users can not be deleted. Deactivate them instead.');
-  }
-
-  await user.deleteOne();
+  const user = await userService.rejectRegistration(req.params.id);
+  logChange(req, 'user.rejected', user, 'Registration rejected');
   res.json({ message: 'Registration rejected' });
 }

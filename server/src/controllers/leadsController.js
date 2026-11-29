@@ -1,33 +1,29 @@
-import Lead from '../models/Lead.js';
-import { httpError } from '../utils/httpError.js';
+// HTTP layer for leads (the Contact Us form): reads the request, calls leadService, sends the answer.
+import * as leadService from '../services/leadService.js';
 
-// POST /api/leads  { name, email, message } - public, used by the Contact Us form
+// POST /api/leads  { name, email, message } - public
 export async function createLead(req, res) {
   const { name, email, message } = req.body || {};
-  // Only pick the allowed fields - never let the client set "handled".
-  await Lead.create({ name, email, message });
+  const lead = await leadService.createLead({ name, email, message });
+  req.log.info({ event: 'lead.created', leadId: String(lead._id) }, 'New Contact Us message');
   res.status(201).json({ message: 'Thanks! Your message was received.' });
 }
 
-// GET /api/admin/leads - newest first, unhandled before handled
+// GET /api/admin/leads
 export async function listLeads(req, res) {
-  const leads = await Lead.find().sort({ handled: 1, createdAt: -1 });
+  const leads = await leadService.listLeads();
   res.json({ leads });
 }
 
 // PATCH /api/admin/leads/:id  { handled }
 export async function updateLead(req, res) {
-  const { handled } = req.body || {};
-  if (typeof handled !== 'boolean') throw httpError('handled must be true or false');
-
-  const lead = await Lead.findByIdAndUpdate(req.params.id, { handled }, { new: true });
-  if (!lead) throw httpError('Lead not found', 404);
+  const lead = await leadService.setHandled(req.params.id, req.body?.handled);
   res.json({ lead });
 }
 
 // DELETE /api/admin/leads/:id
 export async function deleteLead(req, res) {
-  const lead = await Lead.findByIdAndDelete(req.params.id);
-  if (!lead) throw httpError('Lead not found', 404);
+  const lead = await leadService.deleteLead(req.params.id);
+  req.log.info({ event: 'lead.deleted', leadId: String(lead._id) }, 'Lead deleted');
   res.json({ message: 'Lead deleted' });
 }

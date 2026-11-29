@@ -87,10 +87,11 @@ Run from the project root.
 ├── server/
 │   ├── src/
 │   │   ├── routes/           URL -> controller, plus the login/role guard for each area
-│   │   ├── controllers/      what each request does
+│   │   ├── controllers/      HTTP only: read the request, call a service, send the answer, log the action
+│   │   ├── services/         the rules and the database work (no req / res)
 │   │   ├── models/           Mongoose schemas: User, Class, Lesson, Attendance, Grade, Lead
-│   │   ├── middleware/       auth, rate limits, errors, serving the client in production
-│   │   ├── utils/            report statistics, token cookie, errors
+│   │   ├── middleware/       auth, request logging, rate limits, errors, serving the client in production
+│   │   ├── utils/            logger, token cookie, errors
 │   │   └── scripts/          create-admin, seed-demo
 │   └── test/                 API tests (node:test + supertest + mongodb-memory-server)
 └── .github/workflows/ci.yml  lint + build + tests on every push and pull request
@@ -100,16 +101,30 @@ Run from the project root.
 
 ## How it works
 
-### Requests and permissions
+### Layers
 
 ```
-Browser ── /api/... ──> routes ──> requireAuth ──> requireRole('lecturer') ──> controller ──> Mongoose ──> MongoDB
-                                    (cookie -> user)   (the area's role)       (ownership checks)
+Browser ── /api/... ──> route ──> requireAuth ──> requireRole ──> controller ──> service ──> model ──> MongoDB
+                                  (cookie -> user)  (area's role)   (HTTP)        (rules)     (schema)
 ```
+
+| Layer | Its job | Example |
+|---|---|---|
+| **route** | Which URL goes to which controller, and the guard for the whole area | `router.patch('/users/:id/deactivate', deactivateUser)` |
+| **controller** | Read `req` (params, body, query, the user), call one service function, choose the status code and the JSON, set cookies, log the action | `const user = await userService.deactivateUser(req.params.id)` → `res.json({ user })` |
+| **service** | The rules and the database work. Takes plain values, never `req` / `res`, so scripts and tests can call it directly. Breaks a rule → throws `httpError(message, status)` | "only an active user can be deactivated" |
+| **model** | The shape of the data and its validation (Mongoose schema) | name 2-50 characters, password hashed before saving |
+
+One service per area: `authService`, `userService`, `classService`, `leadService`, `overviewService`
+(admin), `lecturerService`, `studentService`, plus `statsService` (the report numbers, shared by the
+lecturer report and the admin overview). Express 5 sends any error a service throws to the error
+handler, so controllers don't need `try / catch`.
+
+### Requests and permissions
 
 - **Every area has one guard** at the top of its router: `/api/admin` is admins only,
   `/api/lecturer` lecturers only, `/api/student` students only.
-- **Ownership is checked in the controller.** A lecturer only reaches classes where they are the
+- **Ownership is checked in the service.** A lecturer only reaches classes where they are the
   lecturer (anything else is a 404), and attendance or grades can only be saved for active students
   of that class. Students only ever get data for `req.user`.
 - The client's `ProtectedRoute` only decides what to *show*. The server checks every request again.
@@ -150,6 +165,33 @@ Lead (Contact Us messages, on their own)
 
 Lesson dates and times are stored as plain text (`"2026-11-29"`, `"09:30"`), so they never move
 because of time zones, and they still sort correctly.
+
+### Logging
+
+The server logs with [pino](https://getpino.io) (`server/src/utils/logger.js`), never `console.log`.
+The CLI scripts (`create-admin`, `seed-demo`) are the exception: they print for a person.
+
+- **One line per request**, written when it finishes: method, URL, status, duration, the logged-in
+  user, and a request id. The id is also sent back as the `X-Request-Id` header, so a bug report
+  can be matched to its log lines. 4xx answers are warnings, 5xx are errors with the stack trace.
+  Health checks and static files are skipped.
+- **Audit lines** for actions that matter, each with an `event` field and the user who did it:
+  logins (also failed ones, with the email), registrations, password changes, every admin change
+  to users and classes, cancelled lessons, saved attendance and grades, and rate-limit hits.
+- **Never logged:** cookies, tokens, passwords, request bodies and headers. Fields named
+  `password`, `token` and so on are also replaced with `[hidden]` if they ever get logged by mistake.
+- **Format:** readable, colored lines in development, one JSON object per line in production
+  (hosting log viewers can search them, e.g. `event = "user.deactivated"`), nothing during tests.
+  Set the level with `LOG_LEVEL`.
+
+```
+[13:48:35] WARN: Login failed {"event":"auth.login_failed","email":"admin1@naya.demo","reason":"Invalid email or password"}
+[13:48:36] INFO: Class archived {"userId":"6b0c…05af","role":"admin","event":"class.archived","classId":"6b0c…05ed"}
+[13:48:36] INFO: POST /api/admin/classes/6b0c…05ed/archive 200 22ms {"userId":"6b0c…05af","role":"admin"}
+```
+
+In code: `logger.info({ classId }, 'Class archived')` (fields first, then the message), or
+`req.log.info(...)` inside a request, which adds the request id and the user automatically.
 
 ### Security
 
@@ -217,7 +259,7 @@ database. They cover:
 - **Lecturer workflows:** lesson validation and history, cancel/restore, attendance and grade rules,
   the class report
 - **Admin workflows:** approval, deactivate/reactivate, archive/restore, delete rules, overview
-- **Rate limits**
+- **Rate limits** and **logging** (what is logged, and that secrets never are)
 
 CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs lint, the build and the tests on
 every push to `main` / `dev` and on every pull request.
@@ -244,6 +286,7 @@ In production a single Node server serves both the API (`/api/...`) and the buil
    | `MONGO_URI` | the Atlas connection string |
    | `JWT_SECRET` | 32+ random characters: `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"` |
    | `TRUST_PROXY` | `1` (Render is a reverse proxy; the rate limits need the real visitor IP) |
+   | `LOG_LEVEL` | optional, `info` by default |
 
    `PORT` is set by Render. `JWT_EXPIRES_IN` (default `7d`) is optional.
 4. After the first deploy, create the admin from Render's *Shell*:

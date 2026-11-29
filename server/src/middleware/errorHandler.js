@@ -36,7 +36,8 @@ export function errorHandler(err, req, res, _next) {
   }
 
   if (status >= 500) {
-    console.error(err); // the details go to the server log...
+    // The request logger prints this error, with its stack trace, in the request's log line...
+    res.err = err;
     // ...but a real server's visitors only get a general message
     if (config.nodeEnv === 'production') message = 'Something went wrong. Please try again.';
   }

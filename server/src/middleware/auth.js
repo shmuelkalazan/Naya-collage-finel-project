@@ -30,6 +30,9 @@ export async function requireAuth(req, res, next) {
   }
 
   req.user = user;
+  // From here on, every req.log line of this request says who made it
+  // (the request's own line gets it from requestLogger's customProps)
+  req.log?.setBindings({ userId: String(user._id), role: user.role });
   next();
 }
 

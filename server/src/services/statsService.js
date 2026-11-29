@@ -1,3 +1,4 @@
+// Report numbers (attendance %, averages) shared by the lecturer report and the admin overview.
 import Lesson from '../models/Lesson.js';
 import Attendance from '../models/Attendance.js';
 import Grade from '../models/Grade.js';
