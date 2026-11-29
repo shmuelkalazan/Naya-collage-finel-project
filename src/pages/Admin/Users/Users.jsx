@@ -69,6 +69,7 @@ function Users() {
               value={newUser.password}
               onChange={handleNewChange}
               autoComplete="new-password"
+              minLength={8}
               required
             />
           </label>

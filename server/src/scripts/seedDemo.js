@@ -9,7 +9,7 @@
 //   npm run seed-demo --prefix server              -> add the demo data
 //   npm run seed-demo --prefix server -- --reset   -> delete the demo data and add it again
 //
-// Every demo user has the password "1234", for example:
+// Every demo user has the password "demo1234", for example:
 //   admin1@naya.demo  |  lecturer1@naya.demo  |  student1@naya.demo
 //
 // Demo data is recognised by emails ending in "@naya.demo" and the class names below,
@@ -27,7 +27,7 @@ import { deleteLessons } from '../utils/cleanup.js';
 
 // ---------------- Settings - change the numbers here ----------------
 
-const PASSWORD = '1234';
+const PASSWORD = 'demo1234';
 const DEMO_EMAIL = /@naya\.demo$/;
 
 const ADMIN_COUNT = 3;
@@ -404,8 +404,9 @@ async function seed() {
 async function main() {
   const { values } = parseArgs({ options: { reset: { type: 'boolean', default: false } } });
 
-  if (config.nodeEnv === 'production') {
-    throw new Error('Refusing to add demo data to a production database');
+  // Demo users share a known password, so they must never reach a real database
+  if (config.nodeEnv !== 'development') {
+    throw new Error('Demo data can only be added when NODE_ENV=development');
   }
 
   await connectDB();

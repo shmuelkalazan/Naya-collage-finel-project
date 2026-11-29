@@ -2,6 +2,8 @@ import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
 
 const SALT_ROUNDS = 10;
+// Keep in sync with src/pages/Register/useRegister.js (the client checks it too)
+export const MIN_PASSWORD_LENGTH = 8;
 
 export const ROLES = ['student', 'lecturer', 'admin'];
 // Users an admin is allowed to manage (admins are created with the createAdmin script)
@@ -29,7 +31,10 @@ const userSchema = new mongoose.Schema(
     password: {
       type: String,
       required: [true, 'Password is required'],
-      minlength: [4, 'Password must be at least 4 characters'],
+      minlength: [
+        MIN_PASSWORD_LENGTH,
+        `Password must be at least ${MIN_PASSWORD_LENGTH} characters`,
+      ],
       select: false, // never returned by queries unless you ask: .select('+password')
     },
     role: {

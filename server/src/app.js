@@ -1,5 +1,6 @@
 import express from 'express';
 import cors from 'cors';
+import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
 import { config } from './config/env.js';
 import routes from './routes/index.js';
@@ -8,11 +9,17 @@ import { errorHandler } from './middleware/errorHandler.js';
 
 const app = express();
 
+// Behind a reverse proxy (most hosting services), trust it so req.ip is the real
+// client IP - the rate limits depend on it. Set TRUST_PROXY=1 in server/.env there.
+if (config.trustProxy) app.set('trust proxy', config.trustProxy);
+
 // --- Global middleware ---
+// Security headers (no sniffing, no framing, a strict Content-Security-Policy, ...)
+app.use(helmet());
 // credentials: true lets the browser send/receive the login cookie
 app.use(cors({ origin: config.clientUrl, credentials: true }));
+// The client only ever sends JSON, so no other body formats are accepted
 app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser()); // fills req.cookies
 
 // --- Routes ---

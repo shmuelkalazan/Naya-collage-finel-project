@@ -1,0 +1,37 @@
+import { rateLimit } from 'express-rate-limit';
+
+const MINUTE = 60 * 1000;
+
+// Limits how many requests one IP address can send in a time window,
+// so passwords can't be guessed by brute force and public forms can't be spammed.
+// Over the limit the client gets 429 with the same { error } shape as every other error.
+function limiter({ windowMinutes, limit, message, skipSuccessfulRequests = false }) {
+  return rateLimit({
+    windowMs: windowMinutes * MINUTE,
+    limit,
+    skipSuccessfulRequests,
+    standardHeaders: 'draft-8', // tells the client when it can try again (RateLimit header)
+    legacyHeaders: false,
+    message: { error: message },
+  });
+}
+
+// Only failed logins count, so a user who logs in correctly is never blocked
+export const loginLimiter = limiter({
+  windowMinutes: 15,
+  limit: 10,
+  skipSuccessfulRequests: true,
+  message: 'Too many failed login attempts. Please try again in 15 minutes.',
+});
+
+export const registerLimiter = limiter({
+  windowMinutes: 60,
+  limit: 10,
+  message: 'Too many registrations from this network. Please try again later.',
+});
+
+export const contactLimiter = limiter({
+  windowMinutes: 15,
+  limit: 5,
+  message: 'Too many messages. Please try again in a few minutes.',
+});

@@ -2,13 +2,16 @@ import { useState } from 'react'
 import { useAuth } from '../../context/useAuth.js'
 
 const EMPTY_FORM = { name: '', email: '', password: '', confirmPassword: '' }
+const MIN_PASSWORD_LENGTH = 8
 
 // Same rules as server/src/models/User.js (the server checks them again)
 function validate(form) {
   const name = form.name.trim()
   if (name.length < 2 || name.length > 50) return 'Name must be 2-50 characters.'
   if (!/^\S+@\S+\.\S+$/.test(form.email)) return 'Please enter a valid email.'
-  if (form.password.length < 4) return 'Password must be at least 4 characters.'
+  if (form.password.length < MIN_PASSWORD_LENGTH) {
+    return `Password must be at least ${MIN_PASSWORD_LENGTH} characters.`
+  }
   if (form.password !== form.confirmPassword) return 'Passwords do not match.'
   return ''
 }

@@ -24,11 +24,12 @@ export async function register(req, res) {
 // POST /api/auth/login  { email, password }
 export async function login(req, res) {
   const { email, password } = req.body || {};
-  if (!email || !password) {
+  // Must be non-empty strings (a number or object would crash bcrypt with a 500)
+  if (typeof email !== 'string' || typeof password !== 'string' || !email || !password) {
     throw httpError('Email and password are required');
   }
 
-  const user = await User.findOne({ email: String(email).toLowerCase().trim() }).select('+password');
+  const user = await User.findOne({ email: email.toLowerCase().trim() }).select('+password');
 
   // Same message for "no such user" and "wrong password", so attackers
   // can't find out which emails are registered.

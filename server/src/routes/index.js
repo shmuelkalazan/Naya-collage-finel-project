@@ -5,6 +5,7 @@ import adminRouter from './admin.js';
 import lecturerRouter from './lecturer.js';
 import studentRouter from './student.js';
 import { createLead } from '../controllers/leadsController.js';
+import { contactLimiter } from '../middleware/rateLimit.js';
 
 const router = Router();
 
@@ -22,7 +23,7 @@ router.get('/health', (req, res) => {
 router.use('/auth', authRouter);
 
 // POST /api/leads - public, the Contact Us form
-router.post('/leads', createLead);
+router.post('/leads', contactLimiter, createLead);
 
 // /api/admin/... - admin only
 router.use('/admin', adminRouter);
