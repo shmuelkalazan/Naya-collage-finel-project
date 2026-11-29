@@ -15,9 +15,9 @@ export function errorHandler(err, req, res, next) {
   // Unique index violated (e.g. email already registered)
   if (err.code === 11000) {
     status = 409;
-    message = err.keyValue?.email
-      ? 'This email is already registered'
-      : 'This value already exists';
+    if (err.keyValue?.email) message = 'This email is already registered';
+    else if (err.keyValue?.name) message = 'This name is already taken';
+    else message = 'This value already exists';
   }
 
   // Invalid MongoDB id in the URL

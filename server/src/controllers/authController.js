@@ -1,11 +1,6 @@
 import User from '../models/User.js';
 import { signToken, setTokenCookie, clearTokenCookie } from '../utils/token.js';
-
-function httpError(message, status = 400) {
-  const err = new Error(message);
-  err.status = status;
-  return err;
-}
+import { httpError } from '../utils/httpError.js';
 
 // Log the user in: the token goes into an httpOnly cookie, not the response body.
 function sendSession(res, user, status = 200) {
@@ -14,12 +9,15 @@ function sendSession(res, user, status = 200) {
 }
 
 // POST /api/auth/register  { name, email, password }
+// Creates a pending student. They can log in only after an admin approves them.
 export async function register(req, res) {
   const { name, email, password } = req.body || {};
 
-  // Only pick the allowed fields - never let the client set "role".
-  const user = await User.create({ name, email, password });
-  sendSession(res, user, 201);
+  // Only pick the allowed fields - never let the client set "role" or "status".
+  await User.create({ name, email, password });
+  res.status(201).json({
+    message: 'Registration received! You can log in after an admin approves your account.',
+  });
 }
 
 // POST /api/auth/login  { email, password }
@@ -35,6 +33,10 @@ export async function login(req, res) {
   // can't find out which emails are registered.
   if (!user || !(await user.comparePassword(password))) {
     throw httpError('Invalid email or password', 401);
+  }
+
+  if (user.status !== 'active') {
+    throw httpError('Your account is waiting for admin approval', 403);
   }
 
   sendSession(res, user);

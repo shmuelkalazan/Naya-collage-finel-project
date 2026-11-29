@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/useAuth.js'
 
 const EMPTY_FORM = { name: '', email: '', password: '', confirmPassword: '' }
@@ -16,9 +15,10 @@ function validate(form) {
 
 export function useRegister() {
   const { register } = useAuth()
-  const navigate = useNavigate()
   const [form, setForm] = useState(EMPTY_FORM)
   const [error, setError] = useState('')
+  // Message from the server after a successful registration
+  const [success, setSuccess] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
   function handleChange(e) {
@@ -27,6 +27,7 @@ export function useRegister() {
 
   async function handleSubmit(e) {
     e.preventDefault()
+    setSuccess('')
 
     const validationError = validate(form)
     setError(validationError)
@@ -34,8 +35,9 @@ export function useRegister() {
 
     setSubmitting(true)
     try {
-      await register(form.name.trim(), form.email, form.password)
-      navigate('/')
+      const message = await register(form.name.trim(), form.email, form.password)
+      setSuccess(message)
+      setForm(EMPTY_FORM)
     } catch (err) {
       setError(err.message)
     } finally {
@@ -43,5 +45,5 @@ export function useRegister() {
     }
   }
 
-  return { form, error, submitting, handleChange, handleSubmit }
+  return { form, error, success, submitting, handleChange, handleSubmit }
 }

@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import { useRegister } from './useRegister.js'
 
 function Register() {
-  const { form, error, submitting, handleChange, handleSubmit } = useRegister()
+  const { form, error, success, submitting, handleChange, handleSubmit } = useRegister()
 
   return (
     <section className="page page--narrow">
@@ -60,6 +60,7 @@ function Register() {
           </label>
 
           {error && <p className="form-error">{error}</p>}
+          {success && <p className="form-success">{success}</p>}
 
           <button type="submit" className="btn btn--primary btn--block" disabled={submitting}>
             {submitting ? 'Creating account…' : 'Create account'}

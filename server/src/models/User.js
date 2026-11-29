@@ -3,6 +3,12 @@ import bcrypt from 'bcryptjs';
 
 const SALT_ROUNDS = 10;
 
+export const ROLES = ['student', 'lecturer', 'admin'];
+// Users an admin is allowed to manage (admins are created with the createAdmin script)
+export const MANAGED_ROLES = ['student', 'lecturer'];
+// pending = registered, waiting for an admin to approve. Only active users can log in.
+export const STATUSES = ['pending', 'active'];
+
 const userSchema = new mongoose.Schema(
   {
     name: {
@@ -28,8 +34,13 @@ const userSchema = new mongoose.Schema(
     },
     role: {
       type: String,
-      enum: ['user', 'admin'],
-      default: 'user',
+      enum: { values: ROLES, message: 'Invalid role' },
+      default: 'student',
+    },
+    status: {
+      type: String,
+      enum: { values: STATUSES, message: 'Invalid status' },
+      default: 'pending', // safe default: nobody gets in without approval
     },
   },
   {

@@ -3,7 +3,7 @@ import { api } from '../api/client.js'
 import { AuthContext } from './useAuth.js'
 
 // The token is in an httpOnly cookie (set by the server).
-// Here we only keep the user's name and email so the UI can show them right away.
+// Here we only keep the user's name, email and role so the UI can show them right away.
 const USER_KEY = 'user'
 
 function readSavedUser() {
@@ -17,7 +17,12 @@ function readSavedUser() {
 
 function saveUser(user) {
   try {
-    if (user) localStorage.setItem(USER_KEY, JSON.stringify({ name: user.name, email: user.email }))
+    if (user) {
+      localStorage.setItem(
+        USER_KEY,
+        JSON.stringify({ name: user.name, email: user.email, role: user.role })
+      )
+    }
     else localStorage.removeItem(USER_KEY)
   } catch {
     // storage blocked (e.g. private mode) - the cookie still keeps the user logged in
@@ -39,8 +44,9 @@ export function AuthProvider({ children }) {
         saveUser(data.user)
       })
       .catch((err) => {
-        // Only log out if the cookie was rejected, not if the server is down
-        if (!cancelled && err.status === 401) {
+        // Only log out if the cookie was rejected (401) or the account isn't active (403),
+        // not if the server is down
+        if (!cancelled && (err.status === 401 || err.status === 403)) {
           setUser(null)
           saveUser(null)
         }
@@ -64,12 +70,14 @@ export function AuthProvider({ children }) {
     return startSession(data.user)
   }
 
+  // Registering does not log in: the account must be approved by an admin first.
+  // Returns the server's message to show the user.
   async function register(name, email, password) {
     const data = await api('/auth/register', {
       method: 'POST',
       body: { name, email, password },
     })
-    return startSession(data.user)
+    return data.message
   }
 
   async function logout() {

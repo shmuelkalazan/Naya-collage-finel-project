@@ -1,6 +1,8 @@
 import { Router } from 'express';
 import mongoose from 'mongoose';
 import authRouter from './auth.js';
+import adminRouter from './admin.js';
+import { createLead } from '../controllers/leadsController.js';
 
 const router = Router();
 
@@ -16,5 +18,11 @@ router.get('/health', (req, res) => {
 
 // /api/auth/register, /api/auth/login, /api/auth/me
 router.use('/auth', authRouter);
+
+// POST /api/leads - public, the Contact Us form
+router.post('/leads', createLead);
+
+// /api/admin/... - admin only
+router.use('/admin', adminRouter);
 
 export default router;

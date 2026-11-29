@@ -1,10 +1,12 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/useAuth.js'
+import { dashboardPath } from '../../utils/roles.js'
 
 export function useLogin() {
   const { login } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
   const [form, setForm] = useState({ email: '', password: '' })
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -24,8 +26,9 @@ export function useLogin() {
 
     setSubmitting(true)
     try {
-      await login(form.email, form.password)
-      navigate('/')
+      const user = await login(form.email, form.password)
+      // Go back to the page that asked for a login, or to the user's dashboard
+      navigate(location.state?.from || dashboardPath(user.role), { replace: true })
     } catch (err) {
       setError(err.message)
     } finally {

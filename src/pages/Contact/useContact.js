@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { api } from '../../api/client.js'
 
 const EMPTY_FORM = { name: '', email: '', message: '' }
 
@@ -6,12 +7,13 @@ export function useContact() {
   const [form, setForm] = useState(EMPTY_FORM)
   const [error, setError] = useState('')
   const [sent, setSent] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
 
   function handleChange(e) {
     setForm({ ...form, [e.target.name]: e.target.value })
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault()
     setSent(false)
 
@@ -21,11 +23,18 @@ export function useContact() {
     }
     setError('')
 
-    // TODO: send to the server, e.g. POST /api/contact
-    console.log('Contact message:', form)
-    setSent(true)
-    setForm(EMPTY_FORM)
+    // Saved as a lead (מתעניין) - the admin sees it on the Leads page
+    setSubmitting(true)
+    try {
+      await api('/leads', { method: 'POST', body: form })
+      setSent(true)
+      setForm(EMPTY_FORM)
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setSubmitting(false)
+    }
   }
 
-  return { form, error, sent, handleChange, handleSubmit }
+  return { form, error, sent, submitting, handleChange, handleSubmit }
 }

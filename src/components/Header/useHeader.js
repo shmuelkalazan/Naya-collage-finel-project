@@ -13,15 +13,18 @@ const GUEST_ITEMS = [
   { to: '/register', label: 'Register' },
 ]
 
+const ADMIN_ITEMS = [{ to: '/admin', label: 'Admin' }]
+
 export function useHeader() {
   const { user, loading, logout } = useAuth()
   const navigate = useNavigate()
   const [menuOpen, setMenuOpen] = useState(false)
 
-  // Home, then Login/Register (only when logged out), then About/Contact
+  // Home, then Login/Register (only when logged out) or the role's area, then About/Contact
   const items = [
     PUBLIC_ITEMS[0],
     ...(user || loading ? [] : GUEST_ITEMS),
+    ...(user?.role === 'admin' ? ADMIN_ITEMS : []),
     ...PUBLIC_ITEMS.slice(1),
   ]
 

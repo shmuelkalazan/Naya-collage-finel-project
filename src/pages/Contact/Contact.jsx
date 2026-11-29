@@ -1,7 +1,7 @@
 import { useContact } from './useContact.js'
 
 function Contact() {
-  const { form, error, sent, handleChange, handleSubmit } = useContact()
+  const { form, error, sent, submitting, handleChange, handleSubmit } = useContact()
 
   return (
     <section className="page">
@@ -39,8 +39,8 @@ function Contact() {
           {error && <p className="form-error">{error}</p>}
           {sent && <p className="form-success">Thanks! Your message was received.</p>}
 
-          <button type="submit" className="btn btn--primary btn--block">
-            Send message
+          <button type="submit" className="btn btn--primary btn--block" disabled={submitting}>
+            {submitting ? 'Sending…' : 'Send message'}
           </button>
         </form>
       </div>
