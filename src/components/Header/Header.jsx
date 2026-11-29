@@ -1,6 +1,5 @@
 import { Link, NavLink } from 'react-router-dom'
 import { useHeader } from './useHeader.js'
-import { dashboardPath } from '../../utils/roles.js'
 import './Header.css'
 
 function UserIcon() {
@@ -23,12 +22,12 @@ function Header() {
     <header className="header">
       <div className="header__inner">
         <div className="header__account">
-          {/* Logged in: the user's dashboard. TODO: a profile page once one exists */}
+          {/* Logged in: my profile. Logged out: the login page */}
           <Link
-            to={user ? dashboardPath(user.role) : '/login'}
+            to={user ? '/profile' : '/login'}
             className="header__user"
-            aria-label={user ? `Logged in as ${user.name}` : 'Login'}
-            title={user ? user.name : 'Login'}
+            aria-label={user ? `My profile (logged in as ${user.name})` : 'Login'}
+            title={user ? 'My profile' : 'Login'}
             onClick={closeMenu}
           >
             <UserIcon />

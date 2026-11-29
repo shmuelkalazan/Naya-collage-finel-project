@@ -212,3 +212,73 @@ describe('deactivated students and archived classes', () => {
     assert.deepEqual((await agent.get('/api/lecturer/classes').expect(200)).body.classes, []);
   });
 });
+
+describe('class report', () => {
+  it("shows each active student's attendance and exam average", async () => {
+    const { lecturer, students, cls } = await classWithLecturer();
+    const [good, weak] = students;
+    const gone = await createUser({ status: 'inactive' });
+    await Class.updateOne({ _id: cls._id }, { $push: { students: gone._id } });
+
+    const l1 = await createLesson(cls);
+    const l2 = await createLesson(cls);
+    const exam1 = await createLesson(cls, { type: 'exam' });
+    const exam2 = await createLesson(cls, { type: 'exam' });
+    const cancelledExam = await createLesson(cls, { type: 'exam', cancelledAt: new Date() });
+    await Attendance.create([
+      { lesson: l1._id, student: good._id, status: 'present' },
+      { lesson: l2._id, student: good._id, status: 'late' }, // late still counts as attending
+      { lesson: l1._id, student: weak._id, status: 'absent' },
+      { lesson: l2._id, student: weak._id, status: 'present' },
+      { lesson: cancelledExam._id, student: weak._id, status: 'absent' }, // cancelled: ignored
+      { lesson: l1._id, student: gone._id, status: 'absent' }, // deactivated: not in the report
+    ]);
+    await Grade.create([
+      { lesson: exam1._id, student: good._id, score: 90 },
+      { lesson: exam2._id, student: good._id, score: 95 },
+      { lesson: exam1._id, student: weak._id, score: 60 },
+      { lesson: cancelledExam._id, student: weak._id, score: 0 }, // cancelled: ignored
+    ]);
+
+    const agent = await loginAs(lecturer);
+    const report = (await agent.get(`/api/lecturer/classes/${cls._id}/report`).expect(200)).body;
+
+    assert.equal(report.lessonCount, 4, 'the cancelled exam does not count');
+    assert.equal(report.examCount, 2);
+    assert.equal(report.students.length, 2, 'the deactivated student is left out');
+
+    const row = (s) => {
+      const { _id, name, email, ...numbers } = report.students.find((r) => r._id === String(s._id));
+      return numbers;
+    };
+    assert.deepEqual(row(good), {
+      present: 1,
+      late: 1,
+      absent: 0,
+      attendanceRate: 100,
+      examsGraded: 2,
+      average: 92.5,
+    });
+    assert.equal(row(weak).attendanceRate, 50);
+    assert.equal(row(weak).average, 60);
+
+    // 3 of 4 marked lessons attended; the average of the students' averages (92.5 and 60)
+    assert.deepEqual(report.summary, { attendanceRate: 75, average: 76.3 });
+  });
+
+  it('a class with nothing recorded yet has empty values, not zeros', async () => {
+    const { lecturer, cls } = await classWithLecturer();
+    const agent = await loginAs(lecturer);
+    const report = (await agent.get(`/api/lecturer/classes/${cls._id}/report`).expect(200)).body;
+    assert.deepEqual(report.summary, { attendanceRate: null, average: null });
+    assert.equal(report.students[0].attendanceRate, null);
+    assert.equal(report.students[0].average, null);
+  });
+
+  it("is 404 for another lecturer's class", async () => {
+    const me = await classWithLecturer();
+    const other = await classWithLecturer();
+    const agent = await loginAs(me.lecturer);
+    await agent.get(`/api/lecturer/classes/${other.cls._id}/report`).expect(404);
+  });
+});

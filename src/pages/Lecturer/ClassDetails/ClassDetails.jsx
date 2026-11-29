@@ -40,12 +40,19 @@ function ClassDetails() {
       ) : (
         cls && (
           <>
-            <h1 className="page__title">{cls.name}</h1>
-            <p className="page__meta">
-              {cls.students.length} {cls.students.length === 1 ? 'student' : 'students'} ·{' '}
-              {lessons.length - cancelledCount} scheduled
-              {cancelledCount > 0 && ` · ${cancelledCount} cancelled`}
-            </p>
+            <div className="page-head">
+              <div>
+                <h1 className="page__title">{cls.name}</h1>
+                <p className="page__meta">
+                  {cls.students.length} {cls.students.length === 1 ? 'student' : 'students'} ·{' '}
+                  {lessons.length - cancelledCount} scheduled
+                  {cancelledCount > 0 && ` · ${cancelledCount} cancelled`}
+                </p>
+              </div>
+              <Link to="report" className="btn btn--outline">
+                Attendance &amp; grades report
+              </Link>
+            </div>
 
             {/* ---------- Schedule ---------- */}
             <div className="panel">

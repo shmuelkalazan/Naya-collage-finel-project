@@ -90,6 +90,11 @@ export function AuthProvider({ children }) {
     saveUser(null)
   }
 
-  const value = { user, loading, login, register, logout }
+  // After the user edits their profile: show the new name everywhere (e.g. the header)
+  function updateUser(updatedUser) {
+    startSession(updatedUser)
+  }
+
+  const value = { user, loading, login, register, logout, updateUser }
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

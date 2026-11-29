@@ -3,6 +3,7 @@ import Lesson from '../models/Lesson.js';
 import Attendance, { ATTENDANCE_STATUSES } from '../models/Attendance.js';
 import Grade from '../models/Grade.js';
 import { httpError } from '../utils/httpError.js';
+import { collectStats, studentSummary, classSummary } from '../utils/stats.js';
 
 const LESSON_FIELDS = ['title', 'type', 'date', 'startTime', 'endTime'];
 // The class's students, without deactivated ones (their records are kept, just hidden).
@@ -94,6 +95,28 @@ export async function getMyClass(req, res) {
   const cls = await findOwnClass(req.params.id, req.user._id);
   await cls.populate(ACTIVE_STUDENTS);
   res.json({ class: cls });
+}
+
+// GET /api/lecturer/classes/:id/report - every active student's attendance and exam average
+export async function getClassReport(req, res) {
+  const cls = await findOwnClass(req.params.id, req.user._id);
+  await cls.populate(ACTIVE_STUDENTS);
+  const stats = await collectStats([cls._id]);
+
+  const students = cls.students.map((s) => ({
+    _id: s._id,
+    name: s.name,
+    email: s.email,
+    ...studentSummary(stats.of(cls._id, s._id)),
+  }));
+
+  res.json({
+    class: { _id: cls._id, name: cls.name },
+    lessonCount: stats.lessonCount(cls._id),
+    examCount: stats.lessonCount(cls._id, 'exam'),
+    summary: classSummary(students),
+    students,
+  });
 }
 
 // --- Lessons and exams ---

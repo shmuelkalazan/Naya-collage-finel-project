@@ -7,13 +7,16 @@ import Register from './pages/Register/Register.jsx'
 import About from './pages/About/About.jsx'
 import Contact from './pages/Contact/Contact.jsx'
 import NotFound from './pages/NotFound/NotFound.jsx'
+import Profile from './pages/Profile/Profile.jsx'
 import AdminLayout from './pages/Admin/AdminLayout.jsx'
+import Overview from './pages/Admin/Overview/Overview.jsx'
 import Registrations from './pages/Admin/Registrations/Registrations.jsx'
 import Users from './pages/Admin/Users/Users.jsx'
 import Classes from './pages/Admin/Classes/Classes.jsx'
 import Leads from './pages/Admin/Leads/Leads.jsx'
 import MyClasses from './pages/Lecturer/MyClasses/MyClasses.jsx'
 import ClassDetails from './pages/Lecturer/ClassDetails/ClassDetails.jsx'
+import ClassReport from './pages/Lecturer/ClassReport/ClassReport.jsx'
 import Attendance from './pages/Lecturer/Attendance/Attendance.jsx'
 import Grades from './pages/Lecturer/Grades/Grades.jsx'
 import StudentLayout from './pages/Student/StudentLayout.jsx'
@@ -36,6 +39,16 @@ function App() {
           <Route path="/about" element={<About />} />
           <Route path="/contact" element={<Contact />} />
 
+          {/* Any logged-in user */}
+          <Route
+            path="/profile"
+            element={
+              <ProtectedRoute>
+                <Profile />
+              </ProtectedRoute>
+            }
+          />
+
           {/* Admin only */}
           <Route
             path="/admin"
@@ -45,7 +58,8 @@ function App() {
               </ProtectedRoute>
             }
           >
-            <Route index element={<Navigate to="registrations" replace />} />
+            <Route index element={<Navigate to="overview" replace />} />
+            <Route path="overview" element={<Overview />} />
             <Route path="registrations" element={<Registrations />} />
             <Route path="users" element={<Users />} />
             <Route path="classes" element={<Classes />} />
@@ -56,6 +70,7 @@ function App() {
           <Route path="/lecturer" element={<ProtectedRoute roles={['lecturer']} />}>
             <Route index element={<MyClasses />} />
             <Route path="classes/:classId" element={<ClassDetails />} />
+            <Route path="classes/:classId/report" element={<ClassReport />} />
             <Route path="lessons/:lessonId/attendance" element={<Attendance />} />
             <Route path="lessons/:lessonId/grades" element={<Grades />} />
           </Route>

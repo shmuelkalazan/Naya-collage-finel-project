@@ -2,7 +2,7 @@ import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
 
 const SALT_ROUNDS = 10;
-// Keep in sync with src/pages/Register/useRegister.js (the client checks it too)
+// Keep in sync with src/utils/validation.js (the client checks it too)
 export const MIN_PASSWORD_LENGTH = 8;
 
 export const ROLES = ['student', 'lecturer', 'admin'];
@@ -56,6 +56,9 @@ const userSchema = new mongoose.Schema(
       enum: { values: STATUSES, message: 'Invalid status' },
       default: 'pending', // safe default: nobody gets in without approval
     },
+    // When the password was last changed. Login tokens issued before this time stop
+    // working (see middleware/auth.js), so a password change logs out every other device.
+    passwordChangedAt: { type: Date, default: null },
   },
   {
     timestamps: true, // adds createdAt and updatedAt
@@ -63,10 +66,20 @@ const userSchema = new mongoose.Schema(
 );
 
 // Hash the password before saving, but only when it was set or changed.
+// Changing it (by the user or by an admin) also ends the user's other sessions.
 userSchema.pre('save', async function () {
   if (!this.isModified('password')) return;
   this.password = await bcrypt.hash(this.password, SALT_ROUNDS);
+  if (!this.isNew) this.passwordChangedAt = new Date();
 });
+
+// Was this login token issued before the last password change?
+// Token times are in whole seconds, so compare whole seconds: a token issued in the
+// same second as the change (the one we send right after it) still counts as new.
+userSchema.methods.tokenIssuedBeforePasswordChange = function (issuedAtSeconds) {
+  if (!this.passwordChangedAt) return false;
+  return issuedAtSeconds < Math.floor(this.passwordChangedAt.getTime() / 1000);
+};
 
 // Check a plain-text password against the stored hash (e.g. on login).
 // The user must be loaded with .select('+password') for this to work.

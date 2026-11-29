@@ -1,5 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import jwt from 'jsonwebtoken';
 import { useTestDatabase, api, createUser, loginAs, PASSWORD } from './helpers.js';
 import User from '../src/models/User.js';
 
@@ -134,5 +135,106 @@ describe('session cookie', () => {
 
     await User.updateOne({ _id: user._id }, { role: 'student' });
     await agent.get('/api/lecturer/classes').expect(403);
+  });
+});
+
+describe('my profile', () => {
+  it('PATCH /me changes my name, but not my email, role or status', async () => {
+    const user = await createUser();
+    const agent = await loginAs(user);
+
+    const res = await agent
+      .patch('/api/auth/me')
+      .send({ name: 'New Name', email: 'hacker@test.dev', role: 'admin', status: 'active' })
+      .expect(200);
+    assert.equal(res.body.user.name, 'New Name');
+
+    const saved = await User.findById(user._id);
+    assert.equal(saved.email, user.email);
+    assert.equal(saved.role, 'student');
+  });
+
+  it('PATCH /me validates the name', async () => {
+    const agent = await loginAs(await createUser());
+    await agent.patch('/api/auth/me').send({ name: 'A' }).expect(400);
+    await agent.patch('/api/auth/me').send({}).expect(400);
+  });
+
+  it('PATCH /me needs a login', async () => {
+    await api().patch('/api/auth/me').send({ name: 'Nobody' }).expect(401);
+  });
+});
+
+describe('POST /api/auth/change-password', () => {
+  const change = (agent, currentPassword, newPassword) =>
+    agent.post('/api/auth/change-password').send({ currentPassword, newPassword });
+
+  it('changes the password and keeps this session logged in', async () => {
+    const user = await createUser();
+    const agent = await loginAs(user);
+
+    await change(agent, PASSWORD, 'my-new-password').expect(200);
+    await agent.get('/api/auth/me').expect(200);
+
+    await api().post('/api/auth/login').send({ email: user.email, password: 'my-new-password' }).expect(200);
+    await api().post('/api/auth/login').send({ email: user.email, password: PASSWORD }).expect(401);
+  });
+
+  it('needs the right current password', async () => {
+    const agent = await loginAs(await createUser());
+    const res = await change(agent, 'wrong-password', 'my-new-password').expect(400);
+    assert.equal(res.body.error, 'Your current password is incorrect');
+  });
+
+  it('checks the new password', async () => {
+    const agent = await loginAs(await createUser());
+    await change(agent, PASSWORD, 'short').expect(400);
+    await change(agent, PASSWORD, PASSWORD).expect(400);
+    await change(agent, PASSWORD, 12345678).expect(400);
+    await change(agent, PASSWORD, '').expect(400);
+  });
+
+  it('needs a login', async () => {
+    await change(api(), PASSWORD, 'my-new-password').expect(401);
+  });
+});
+
+describe('a password change ends the other sessions', () => {
+  // A cookie issued a minute ago, like one on another device. (Tokens carry whole
+  // seconds, so a token from the same second as the change would still count as new.)
+  const oldSessionCookie = (user) => {
+    const iat = Math.floor(Date.now() / 1000) - 60;
+    return `token=${jwt.sign({ sub: String(user._id), iat }, process.env.JWT_SECRET)}`;
+  };
+
+  it('after the user changes it', async () => {
+    const user = await createUser();
+    const cookie = oldSessionCookie(user);
+    await api().get('/api/auth/me').set('Cookie', cookie).expect(200);
+
+    const agent = await loginAs(user);
+    await agent
+      .post('/api/auth/change-password')
+      .send({ currentPassword: PASSWORD, newPassword: 'my-new-password' })
+      .expect(200);
+
+    const res = await api().get('/api/auth/me').set('Cookie', cookie).expect(401);
+    assert.match(res.body.error, /password was changed/);
+  });
+
+  it('after an admin resets it', async () => {
+    const user = await createUser();
+    const cookie = oldSessionCookie(user);
+    const admin = await loginAs(await createUser({ role: 'admin' }));
+
+    await admin.patch(`/api/admin/users/${user._id}`).send({ password: 'reset-by-admin' }).expect(200);
+    await api().get('/api/auth/me').set('Cookie', cookie).expect(401);
+  });
+
+  it('but not after other changes, like a new name', async () => {
+    const user = await createUser();
+    const cookie = oldSessionCookie(user);
+    await api().patch('/api/auth/me').set('Cookie', cookie).send({ name: 'Renamed' }).expect(200);
+    await api().get('/api/auth/me').set('Cookie', cookie).expect(200);
   });
 });

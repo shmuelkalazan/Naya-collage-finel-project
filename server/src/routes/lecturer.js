@@ -3,6 +3,7 @@ import { requireAuth, requireRole } from '../middleware/auth.js';
 import {
   listMyClasses,
   getMyClass,
+  getClassReport,
   listLessons,
   createLesson,
   updateLesson,
@@ -23,6 +24,8 @@ router.use(requireAuth, requireRole('lecturer'));
 // My classes and their students
 router.get('/classes', listMyClasses);
 router.get('/classes/:id', getMyClass);
+// Attendance and grade average of each student
+router.get('/classes/:id/report', getClassReport);
 
 // Lessons and exams of a class
 router.get('/classes/:id/lessons', listLessons);

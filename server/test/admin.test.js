@@ -191,3 +191,59 @@ describe('leads (Contact Us)', () => {
     assert.equal(res.body.lead.handled, true);
   });
 });
+
+describe('overview', () => {
+  it('counts people and classes, and shows what needs attention', async () => {
+    const lecturer = await createUser({ role: 'lecturer' });
+    const inactiveLecturer = await createUser({ role: 'lecturer', status: 'inactive' });
+    const student = await createUser();
+    await createUser({ status: 'inactive' });
+    await createUser({ status: 'pending' });
+    await createUser({ status: 'pending' });
+    await createClass({ lecturer, students: [student] });
+    await createClass({ lecturer: inactiveLecturer }); // counts as having no lecturer
+    await createClass(); // no lecturer
+    await createClass({ archivedAt: new Date() });
+    await Lead.create([
+      { name: 'Open', email: 'a@test.dev', message: 'Hi' },
+      { name: 'Done', email: 'b@test.dev', message: 'Hi', handled: true },
+    ]);
+
+    const res = await admin.get('/api/admin/overview').expect(200);
+    assert.deepEqual(res.body.counts, {
+      students: 1,
+      lecturers: 1,
+      deactivated: 2,
+      classes: 3,
+      archivedClasses: 1,
+    });
+    assert.deepEqual(res.body.attention, {
+      pendingRegistrations: 2,
+      unhandledLeads: 1,
+      classesWithoutLecturer: 2,
+    });
+  });
+
+  it("shows each active class's attendance and average", async () => {
+    const lecturer = await createUser({ role: 'lecturer' });
+    const [a, b] = [await createUser(), await createUser()];
+    const cls = await createClass({ lecturer, students: [a, b] });
+    const exam = await createLesson(cls, { type: 'exam' });
+    await Attendance.create([
+      { lesson: exam._id, student: a._id, status: 'present' },
+      { lesson: exam._id, student: b._id, status: 'absent' },
+    ]);
+    await Grade.create([
+      { lesson: exam._id, student: a._id, score: 80 },
+      { lesson: exam._id, student: b._id, score: 70 },
+    ]);
+
+    const [row] = (await admin.get('/api/admin/overview').expect(200)).body.classes;
+    assert.equal(row.name, cls.name);
+    assert.equal(row.lecturer.name, lecturer.name);
+    assert.equal(row.studentCount, 2);
+    assert.equal(row.lessonCount, 1);
+    assert.equal(row.attendanceRate, 50);
+    assert.equal(row.average, 75);
+  });
+});

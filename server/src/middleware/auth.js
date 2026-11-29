@@ -21,6 +21,9 @@ export async function requireAuth(req, res, next) {
   if (!user) {
     throw httpError('User no longer exists', 401);
   }
+  if (user.tokenIssuedBeforePasswordChange(payload.iat)) {
+    throw httpError('Your password was changed. Please log in again.', 401);
+  }
   // Checked on every request, so deactivating a user logs them out right away
   if (user.status !== 'active') {
     throw httpError(BLOCKED_STATUS_MESSAGES[user.status], 403);

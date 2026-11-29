@@ -205,6 +205,37 @@
   margin-top: 1rem;
 }
 
+/* ---------- Page title with a button on the right ---------- */
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+/* A number that needs attention (low attendance, failing average, no lecturer) */
+.text-warning,
+.table td.text-warning,
+.stat .stat__value.text-warning {
+  color: var(--error);
+}
+
+/* "Needs attention" list on the admin overview */
+.attention-list {
+  margin: 0 0 1rem;
+  padding-left: 1.25rem;
+}
+
+.attention-list li {
+  margin-bottom: 0.4rem;
+}
+
+.attention-list a {
+  color: var(--blue);
+  font-weight: 600;
+}
+
 /* ---------- Summary numbers (average, attendance %) ---------- */
 .stats {
   display: grid;

@@ -20,11 +20,15 @@ import {
   removeStudent,
 } from '../controllers/adminClassesController.js';
 import { listLeads, updateLead, deleteLead } from '../controllers/leadsController.js';
+import { getOverview } from '../controllers/adminOverviewController.js';
 
 const router = Router();
 
 // Every route in this file is for logged-in admins only
 router.use(requireAuth, requireRole('admin'));
+
+// Counts, what needs attention, and how each class is doing
+router.get('/overview', getOverview);
 
 // Students and lecturers (also pending registrations: ?status=pending)
 router.get('/users', listUsers);

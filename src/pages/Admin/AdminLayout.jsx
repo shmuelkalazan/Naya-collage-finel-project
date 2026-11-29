@@ -2,6 +2,7 @@ import TabsLayout from '../../components/TabsLayout/TabsLayout.jsx'
 import './Admin.css'
 
 const TABS = [
+  { to: 'overview', label: 'Overview' },
   { to: 'registrations', label: 'Registrations' },
   { to: 'users', label: 'Students & Lecturers' },
   { to: 'classes', label: 'Classes' },

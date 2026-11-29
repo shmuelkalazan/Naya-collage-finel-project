@@ -8,3 +8,9 @@ const DASHBOARDS = {
 export function dashboardPath(role) {
   return DASHBOARDS[role] ?? '/'
 }
+
+export const ROLE_LABELS = {
+  admin: 'Admin',
+  lecturer: 'Lecturer',
+  student: 'Student',
+}
