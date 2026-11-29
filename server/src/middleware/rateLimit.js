@@ -1,12 +1,19 @@
-import { rateLimit } from 'express-rate-limit';
+import { rateLimit, MemoryStore } from 'express-rate-limit';
 
 const MINUTE = 60 * 1000;
+
+// The counters of every limiter, kept in memory (they start from zero when the server restarts)
+const stores = [];
 
 // Limits how many requests one IP address can send in a time window,
 // so passwords can't be guessed by brute force and public forms can't be spammed.
 // Over the limit the client gets 429 with the same { error } shape as every other error.
 function limiter({ windowMinutes, limit, message, skipSuccessfulRequests = false }) {
+  const store = new MemoryStore();
+  stores.push(store);
+
   return rateLimit({
+    store,
     windowMs: windowMinutes * MINUTE,
     limit,
     skipSuccessfulRequests,
@@ -35,3 +42,9 @@ export const contactLimiter = limiter({
   limit: 5,
   message: 'Too many messages. Please try again in a few minutes.',
 });
+
+// Start every limiter from zero. Used by the tests, where every request comes from
+// the same IP, so one test's failed logins can't block the next test.
+export function resetRateLimits() {
+  for (const store of stores) store.resetAll();
+}
