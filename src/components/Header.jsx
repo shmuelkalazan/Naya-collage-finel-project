@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/useAuth.js'
 import './Header.css'
@@ -29,6 +30,7 @@ function navClass({ isActive }) {
 function Header() {
   const { user, loading, logout } = useAuth()
   const navigate = useNavigate()
+  const [menuOpen, setMenuOpen] = useState(false)
 
   // Home, then Login/Register (only when logged out), then About/Contact
   const items = [
@@ -37,10 +39,31 @@ function Header() {
     ...PUBLIC_ITEMS.slice(1),
   ]
 
+  function closeMenu() {
+    setMenuOpen(false)
+  }
+
   function handleLogout() {
+    closeMenu()
     logout()
     navigate('/')
   }
+
+  // While the mobile sidebar is open: close it with Escape and stop the page from scrolling
+  useEffect(() => {
+    if (!menuOpen) return
+
+    function onKeyDown(e) {
+      if (e.key === 'Escape') setMenuOpen(false)
+    }
+
+    document.addEventListener('keydown', onKeyDown)
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.removeEventListener('keydown', onKeyDown)
+      document.body.style.overflow = ''
+    }
+  }, [menuOpen])
 
   return (
     <header className="header">
@@ -52,15 +75,26 @@ function Header() {
             className="header__user"
             aria-label={user ? `Logged in as ${user.name}` : 'Login'}
             title={user ? user.name : 'Login'}
+            onClick={closeMenu}
           >
             <UserIcon />
           </Link>
           {user && <span className="header__username">Hi, {user.name}</span>}
         </div>
 
-        <nav className="header__nav" aria-label="Main navigation">
+        <nav
+          id="main-nav"
+          className={'header__nav' + (menuOpen ? ' header__nav--open' : '')}
+          aria-label="Main navigation"
+        >
           {items.map((item) => (
-            <NavLink key={item.to} to={item.to} end={item.to === '/'} className={navClass}>
+            <NavLink
+              key={item.to}
+              to={item.to}
+              end={item.to === '/'}
+              className={navClass}
+              onClick={closeMenu}
+            >
               {item.label}
             </NavLink>
           ))}
@@ -71,9 +105,30 @@ function Header() {
           )}
         </nav>
 
-        {/* empty column on the right so the nav stays centered */}
+        {/* Hamburger button: only visible on small screens */}
+        <button
+          type="button"
+          className={'header__burger' + (menuOpen ? ' header__burger--open' : '')}
+          aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+          aria-expanded={menuOpen}
+          aria-controls="main-nav"
+          onClick={() => setMenuOpen((open) => !open)}
+        >
+          <span />
+          <span />
+          <span />
+        </button>
+
+        {/* empty column on the right so the nav stays centered (desktop only) */}
         <div className="header__spacer" aria-hidden="true" />
       </div>
+
+      {/* Dark backdrop behind the mobile sidebar; clicking it closes the menu */}
+      <div
+        className={'header__backdrop' + (menuOpen ? ' header__backdrop--visible' : '')}
+        onClick={closeMenu}
+        aria-hidden="true"
+      />
     </header>
   )
 }

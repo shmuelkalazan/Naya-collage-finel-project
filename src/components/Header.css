@@ -80,28 +80,6 @@
   outline-offset: 2px;
 }
 
-/* Small screens: icon on its own row, nav below */
-@media (max-width: 640px) {
-  .header__inner {
-    grid-template-columns: 1fr;
-    justify-items: center;
-    padding: 0.75rem 1rem;
-  }
-
-  .header__user {
-    justify-self: start;
-  }
-
-  .header__spacer {
-    display: none;
-  }
-
-  .header__link {
-    padding: 0.45rem 0.8rem;
-    font-size: 0.9rem;
-  }
-}
-
 /* Account area (left): icon + name when logged in */
 .header__account {
   justify-self: start;
@@ -118,8 +96,125 @@
   text-overflow: ellipsis;
 }
 
+/* Hamburger button (hidden on desktop) */
+.header__burger {
+  display: none;
+}
+
+/* Backdrop (only used on mobile) */
+.header__backdrop {
+  display: none;
+}
+
+/* Small screens: user icon on the left, hamburger on the right,
+   nav slides in as a sidebar from the right */
 @media (max-width: 640px) {
-  .header__account {
-    justify-self: start;
+  .header__inner {
+    grid-template-columns: 1fr auto;
+    padding: 0.75rem 1rem;
+  }
+
+  .header__spacer {
+    display: none;
+  }
+
+  .header__burger {
+    position: relative;
+    z-index: 1002; /* stays above the sidebar so it can close it */
+    justify-self: end;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 5px;
+    width: 44px;
+    height: 44px;
+    padding: 0 10px;
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    border-radius: 6px;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .header__burger:hover {
+    background: rgba(255, 255, 255, 0.15);
+  }
+
+  .header__burger:focus-visible {
+    outline: 3px solid #9cc3ff;
+    outline-offset: 2px;
+  }
+
+  .header__burger span {
+    display: block;
+    height: 3px;
+    border-radius: 2px;
+    background: var(--header-white);
+    transition: transform 0.25s, opacity 0.2s;
+  }
+
+  /* Turn the 3 lines into an X while open */
+  .header__burger--open span:nth-child(1) {
+    transform: translateY(8px) rotate(45deg);
+  }
+
+  .header__burger--open span:nth-child(2) {
+    opacity: 0;
+  }
+
+  .header__burger--open span:nth-child(3) {
+    transform: translateY(-8px) rotate(-45deg);
+  }
+
+  /* The nav becomes a sidebar */
+  .header__nav {
+    position: fixed;
+    top: 0;
+    right: 0;
+    z-index: 1001;
+    width: min(280px, 80vw);
+    height: 100vh;
+    height: 100dvh;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    gap: 0.35rem;
+    padding: 4.75rem 1rem 1.5rem;
+    overflow-y: auto;
+    background: linear-gradient(180deg, var(--header-navy), var(--header-blue));
+    box-shadow: -4px 0 16px rgba(10, 47, 107, 0.35);
+    transform: translateX(100%);
+    visibility: hidden; /* keeps hidden links out of the tab order */
+    transition: transform 0.25s ease, visibility 0s linear 0.25s;
+  }
+
+  .header__nav--open {
+    transform: translateX(0);
+    visibility: visible;
+    transition: transform 0.25s ease, visibility 0s;
+  }
+
+  .header__nav .header__link {
+    display: block;
+    width: 100%;
+    padding: 0.75rem 1rem;
+    text-align: left;
+    text-decoration: none;
+    font-size: 1rem;
+  }
+
+  .header__backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    background: rgba(0, 0, 0, 0.45);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s;
+  }
+
+  .header__backdrop--visible {
+    opacity: 1;
+    pointer-events: auto;
   }
 }
