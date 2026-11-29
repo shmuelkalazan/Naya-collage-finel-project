@@ -55,9 +55,20 @@ export async function updateUser(req, res) {
   res.json({ user });
 }
 
-// PATCH /api/admin/users/:id/approve - approve a pending registration
+// PATCH /api/admin/users/:id/approve  { role } - approve a pending registration.
+// The admin decides here whether the new user is a student or a lecturer.
 export async function approveUser(req, res) {
+  const { role } = req.body || {};
+  if (!MANAGED_ROLES.includes(role)) {
+    throw httpError('Choose a role: student or lecturer');
+  }
+
   const user = await findManagedUser(req.params.id);
+  if (user.status !== 'pending') {
+    throw httpError('This user is already approved');
+  }
+
+  user.role = role;
   user.status = 'active';
   await user.save();
   res.json({ user });

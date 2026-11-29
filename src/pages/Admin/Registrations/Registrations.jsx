@@ -3,7 +3,7 @@ import { formatDate } from '../../../utils/format.js'
 
 // Approve or reject people who registered on the site (אישור נרשמים)
 function Registrations() {
-  const { users, loading, error, busy, approve, reject } = useRegistrations()
+  const { users, loading, error, busy, roles, setRole, approve, reject } = useRegistrations()
 
   return (
     <div className="panel">
@@ -22,6 +22,7 @@ function Registrations() {
                 <th>Name</th>
                 <th>Email</th>
                 <th>Registered</th>
+                <th>Role</th>
                 <th aria-label="Actions" />
               </tr>
             </thead>
@@ -31,11 +32,25 @@ function Registrations() {
                   <td>{user.name}</td>
                   <td>{user.email}</td>
                   <td>{formatDate(user.createdAt)}</td>
+                  <td>
+                    <select
+                      className="table__input"
+                      value={roles[user._id] ?? ''}
+                      disabled={busy}
+                      onChange={(e) => setRole(user, e.target.value)}
+                      aria-label={`Role for ${user.name}`}
+                    >
+                      <option value="">- Choose role -</option>
+                      <option value="student">Student</option>
+                      <option value="lecturer">Lecturer</option>
+                    </select>
+                  </td>
                   <td className="table__actions">
                     <button
                       type="button"
                       className="btn btn--primary btn--small"
-                      disabled={busy}
+                      disabled={busy || !roles[user._id]}
+                      title={roles[user._id] ? undefined : 'Choose a role first'}
                       onClick={() => approve(user)}
                     >
                       Approve

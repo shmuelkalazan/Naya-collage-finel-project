@@ -9,7 +9,8 @@ function sendSession(res, user, status = 200) {
 }
 
 // POST /api/auth/register  { name, email, password }
-// Creates a pending student. They can log in only after an admin approves them.
+// Creates a pending user. When approving, the admin decides if they are a
+// student or a lecturer. They can log in only after that approval.
 export async function register(req, res) {
   const { name, email, password } = req.body || {};
 
