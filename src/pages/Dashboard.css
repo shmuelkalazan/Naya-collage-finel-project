@@ -59,6 +59,15 @@
   margin-bottom: 0;
 }
 
+/* For forms with many fields (e.g. the schedule form): a wide text field, narrow date/time fields */
+.panel-form__row .field--wide {
+  flex: 3 1 160px;
+}
+
+.panel-form__row .field--narrow {
+  flex: 1 1 135px;
+}
+
 /* Students / Lecturers switch */
 .segmented {
   display: inline-flex;
@@ -217,9 +226,29 @@
   font-size: 0.875rem;
 }
 
-.table__num {
+/* ".table" in front so it beats the left-align rule for .table th */
+.table .table__num {
   text-align: right;
   font-variant-numeric: tabular-nums;
+}
+
+.table a {
+  color: var(--blue);
+}
+
+/* Phones: keep each cell on one line - the table scrolls inside its box instead
+   of squeezing words into a narrow column */
+@media (max-width: 720px) {
+  .table th,
+  .table td {
+    padding: 0.55rem 0.7rem;
+    white-space: nowrap;
+  }
+
+  .table .table__message {
+    min-width: 200px;
+    white-space: pre-wrap;
+  }
 }
 
 .details-summary {

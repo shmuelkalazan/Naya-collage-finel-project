@@ -48,18 +48,18 @@ function ClassDetails() {
               <form className="panel-form" onSubmit={handleSubmit} ref={formRef}>
                 <h2>{editingId ? 'Edit' : 'Schedule a lesson or exam'}</h2>
                 <div className="panel-form__row">
-                  <label className="field">
+                  <label className="field field--wide">
                     <span>Title</span>
                     <input name="title" value={form.title} onChange={handleChange} required />
                   </label>
-                  <label className="field">
+                  <label className="field field--narrow">
                     <span>Type</span>
                     <select name="type" value={form.type} onChange={handleChange}>
                       <option value="lesson">Lesson</option>
                       <option value="exam">Exam</option>
                     </select>
                   </label>
-                  <label className="field">
+                  <label className="field field--narrow">
                     <span>Date</span>
                     <input
                       type="date"
@@ -69,7 +69,7 @@ function ClassDetails() {
                       required
                     />
                   </label>
-                  <label className="field">
+                  <label className="field field--narrow">
                     <span>Start</span>
                     <input
                       type="time"
@@ -79,7 +79,7 @@ function ClassDetails() {
                       required
                     />
                   </label>
-                  <label className="field">
+                  <label className="field field--narrow">
                     <span>End</span>
                     <input
                       type="time"
