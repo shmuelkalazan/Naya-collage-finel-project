@@ -1,10 +1,10 @@
-import { createContext, useContext, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { api } from '../api/client.js'
+import { AuthContext } from './useAuth.js'
 
 // The token is in an httpOnly cookie (set by the server).
 // Here we only keep the user's name and email so the UI can show them right away.
 const USER_KEY = 'user'
-const AuthContext = createContext(null)
 
 function readSavedUser() {
   try {
@@ -84,11 +84,4 @@ export function AuthProvider({ children }) {
 
   const value = { user, loading, login, register, logout }
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
-}
-
-// eslint-disable-next-line react-refresh/only-export-components
-export function useAuth() {
-  const ctx = useContext(AuthContext)
-  if (!ctx) throw new Error('useAuth must be used inside <AuthProvider>')
-  return ctx
 }

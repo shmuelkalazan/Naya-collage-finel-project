@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { useAuth } from '../context/AuthContext.jsx'
+import { useAuth } from '../context/useAuth.js'
 
 const EMPTY_FORM = { name: '', email: '', password: '', confirmPassword: '' }
 
@@ -9,7 +9,7 @@ function validate(form) {
   const name = form.name.trim()
   if (name.length < 2 || name.length > 50) return 'Name must be 2-50 characters.'
   if (!/^\S+@\S+\.\S+$/.test(form.email)) return 'Please enter a valid email.'
-  if (form.password.length < 8) return 'Password must be at least 8 characters.'
+  if (form.password.length < 4) return 'Password must be at least 4 characters.'
   if (form.password !== form.confirmPassword) return 'Passwords do not match.'
   return ''
 }
