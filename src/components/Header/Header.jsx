@@ -1,18 +1,6 @@
-import { useEffect, useState } from 'react'
-import { Link, NavLink, useNavigate } from 'react-router-dom'
-import { useAuth } from '../context/useAuth.js'
+import { Link, NavLink } from 'react-router-dom'
+import { useHeader } from './useHeader.js'
 import './Header.css'
-
-const PUBLIC_ITEMS = [
-  { to: '/', label: 'Home' },
-  { to: '/about', label: 'About Us' },
-  { to: '/contact', label: 'Contact Us' },
-]
-
-const GUEST_ITEMS = [
-  { to: '/login', label: 'Login' },
-  { to: '/register', label: 'Register' },
-]
 
 function UserIcon() {
   return (
@@ -28,42 +16,7 @@ function navClass({ isActive }) {
 }
 
 function Header() {
-  const { user, loading, logout } = useAuth()
-  const navigate = useNavigate()
-  const [menuOpen, setMenuOpen] = useState(false)
-
-  // Home, then Login/Register (only when logged out), then About/Contact
-  const items = [
-    PUBLIC_ITEMS[0],
-    ...(user || loading ? [] : GUEST_ITEMS),
-    ...PUBLIC_ITEMS.slice(1),
-  ]
-
-  function closeMenu() {
-    setMenuOpen(false)
-  }
-
-  function handleLogout() {
-    closeMenu()
-    logout()
-    navigate('/')
-  }
-
-  // While the mobile sidebar is open: close it with Escape and stop the page from scrolling
-  useEffect(() => {
-    if (!menuOpen) return
-
-    function onKeyDown(e) {
-      if (e.key === 'Escape') setMenuOpen(false)
-    }
-
-    document.addEventListener('keydown', onKeyDown)
-    document.body.style.overflow = 'hidden'
-    return () => {
-      document.removeEventListener('keydown', onKeyDown)
-      document.body.style.overflow = ''
-    }
-  }, [menuOpen])
+  const { user, items, menuOpen, toggleMenu, closeMenu, handleLogout } = useHeader()
 
   return (
     <header className="header">
@@ -112,7 +65,7 @@ function Header() {
           aria-label={menuOpen ? 'Close menu' : 'Open menu'}
           aria-expanded={menuOpen}
           aria-controls="main-nav"
-          onClick={() => setMenuOpen((open) => !open)}
+          onClick={toggleMenu}
         >
           <span />
           <span />
