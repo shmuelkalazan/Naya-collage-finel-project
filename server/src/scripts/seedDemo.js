@@ -1,7 +1,7 @@
 // Fills the database with demo data, so every role can be tried right away.
 //
 //   3 admins, 4 lecturers, 4 classes, 50 students,
-//   14 lessons per class (past + upcoming), 5 exams,
+//   14 lessons per class (past + upcoming), 5 exams, a few of them edited or cancelled,
 //   attendance for every lesson that already happened, grades for past exams,
 //   3 pending registrations and 10 leads.
 //
@@ -91,6 +91,29 @@ const EXAMS = [
   { classIndex: 0, title: 'React exam', day: 10 },
 ];
 
+// Lessons the lecturer changed after scheduling them, so the "Edited" label and the
+// "Was: ..." note show up in the schedules. `lesson` is the lesson's number in its
+// class (0 = first, lesson k is on day -40 + 4k + classIndex), or `exam` is an exam title.
+// `change` holds the new values; the original ones are kept in `previous`.
+const EDITED = [
+  { classIndex: 0, lesson: 8, change: { moveDays: 1 } }, // past, moved a day
+  { classIndex: 2, lesson: 3, change: { title: 'Linux users & permissions' } }, // past, renamed
+  { classIndex: 1, lesson: 11, change: { startTime: '18:00', endTime: '21:00' } }, // upcoming, new hours
+  { classIndex: 3, lesson: 10, change: { moveDays: 1, startTime: '16:00', endTime: '19:00' } }, // upcoming, new day and hours
+  { classIndex: 0, exam: 'React exam', change: { moveDays: 1 } }, // upcoming exam, moved a day
+  { classIndex: 0, lesson: 12, change: { startTime: '10:00', endTime: '13:00' } }, // edited and then cancelled (below)
+];
+
+// Lessons the lecturer cancelled. They stay in the schedule marked "Cancelled"
+// and get no attendance.
+const CANCELLED = [
+  { classIndex: 0, lesson: 5 }, // past, same day as the JavaScript exam
+  { classIndex: 1, lesson: 6 }, // past, same day as the Python & Pandas exam
+  { classIndex: 3, lesson: 2 }, // past
+  { classIndex: 2, lesson: 11 }, // upcoming
+  { classIndex: 0, lesson: 12 }, // upcoming, was edited first
+];
+
 const ADMIN_NAMES = ['Sara Admin', 'Moshe Admin', 'Tamar Admin'];
 
 const FIRST_NAMES = [
@@ -148,12 +171,38 @@ function clamp(n, min, max) {
   return Math.min(max, Math.max(min, n));
 }
 
-// "YYYY-MM-DD" for today + `offset` days (local time, like the lesson form)
+// Date -> "YYYY-MM-DD" (local time, like the lesson form)
+function toDateString(d) {
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+// "YYYY-MM-DD" -> Date at 10:00 local time
+function fromDateString(date) {
+  const [y, m, d] = date.split('-').map(Number);
+  return new Date(y, m - 1, d, 10, 0);
+}
+
+// "YYYY-MM-DD" for today + `offset` days
 function day(offset) {
   const d = new Date();
   d.setDate(d.getDate() + offset);
-  const pad = (n) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  return toDateString(d);
+}
+
+// "2026-11-20" + 2 days -> "2026-11-22"
+function shiftDate(date, days) {
+  const d = fromDateString(date);
+  d.setDate(d.getDate() + days);
+  return toDateString(d);
+}
+
+// When the lecturer made a change: `daysBefore` days before the lesson,
+// or before today if the lesson is still ahead (a change can't be in the future)
+function changedAt(date, daysBefore) {
+  const d = fromDateString(date < day(0) ? date : day(0));
+  d.setDate(d.getDate() - daysBefore);
+  return d;
 }
 
 // "17:30" + 120 minutes -> "19:30"
@@ -254,9 +303,10 @@ async function seed() {
 
   // --- Lessons: one every 4 days per class, classes on different days ---
   const lessonDocs = [];
+  const lessonsOf = CLASSES.map(() => []); // lessonsOf[classIndex][k], to find them for edits
   for (const [i, c] of CLASSES.entries()) {
     for (let k = 0; k < LESSONS_PER_CLASS; k++) {
-      lessonDocs.push({
+      lessonsOf[i].push({
         class: classes[i]._id,
         title: c.topics[k % c.topics.length],
         type: 'lesson',
@@ -265,6 +315,7 @@ async function seed() {
         endTime: c.time[1],
       });
     }
+    lessonDocs.push(...lessonsOf[i]);
   }
   for (const exam of EXAMS) {
     const c = CLASSES[exam.classIndex];
@@ -277,6 +328,29 @@ async function seed() {
       endTime: addMinutes(c.time[0], 120),
     });
   }
+
+  // --- Edited and cancelled lessons ---
+  const findLesson = (spec) => {
+    const doc = spec.exam
+      ? lessonDocs.find((l) => l.type === 'exam' && l.title === spec.exam)
+      : lessonsOf[spec.classIndex][spec.lesson];
+    if (!doc) throw new Error(`Demo lesson not found: ${JSON.stringify(spec)}`);
+    return doc;
+  };
+
+  for (const spec of EDITED) {
+    const doc = findLesson(spec);
+    const { moveDays = 0, ...fields } = spec.change;
+    const { title, type, date, startTime, endTime } = doc;
+    doc.previous = { title, type, date, startTime, endTime };
+    Object.assign(doc, fields, { date: shiftDate(date, moveDays) });
+    doc.editedAt = changedAt(date < doc.date ? date : doc.date, 3);
+  }
+  for (const spec of CANCELLED) {
+    const doc = findLesson(spec);
+    doc.cancelledAt = changedAt(doc.date, 1);
+  }
+
   const lessons = await Lesson.insertMany(lessonDocs);
 
   // --- Attendance (past lessons and exams) and grades (past exams) ---
@@ -286,6 +360,7 @@ async function seed() {
 
   for (const lesson of lessons) {
     if (lesson.date >= today) continue; // hasn't happened yet
+    if (lesson.cancelledAt) continue; // didn't happen
 
     const cls = classes.find((c) => c._id.equals(lesson.class));
     for (const studentId of cls.students) {
@@ -321,6 +396,7 @@ async function seed() {
   console.log('Demo data created:');
   console.log(`  ${admins.length} admins, ${lecturers.length} lecturers, ${students.length} students (+${PENDING.length} pending)`);
   console.log(`  ${classes.length} classes, ${lessons.length - examCount} lessons, ${examCount} exams`);
+  console.log(`  ${EDITED.length} edited, ${CANCELLED.length} cancelled`);
   console.log(`  ${attendanceDocs.length} attendance records, ${gradeDocs.length} grades, ${LEADS.length} leads`);
   console.log(`Log in with password "${PASSWORD}", e.g. admin1@naya.demo | lecturer1@naya.demo | student1@naya.demo`);
 }
