@@ -1,7 +1,8 @@
 import { useFetch } from '../../../hooks/useFetch.js'
 import { today } from '../../../utils/format.js'
 import { DateCell, TimeCell, TypeBadge } from '../LessonCells.jsx'
-import LessonStatus, { lessonRowClass } from '../../../components/LessonStatus/LessonStatus.jsx'
+import LessonStatus from '../../../components/LessonStatus/LessonStatus.jsx'
+import { lessonRowClass } from '../../../components/LessonStatus/lessonRowClass.js'
 
 function LessonsTable({ lessons, muted }) {
   return (

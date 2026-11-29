@@ -26,3 +26,14 @@ if (!NODE_ENVS.includes(config.nodeEnv)) {
 if (!config.jwtSecret) {
   throw new Error('JWT_SECRET is missing. Add it to server/.env (see .env.example).');
 }
+
+// Anyone who knows the secret can forge a login token for any user (even an admin),
+// so a real server must not run with the example value or a short, guessable one.
+if (
+  config.nodeEnv === 'production' &&
+  (config.jwtSecret.length < 32 || config.jwtSecret.startsWith('change-me'))
+) {
+  throw new Error(
+    'JWT_SECRET is too weak for production. Use a random value of at least 32 characters (see .env.example).'
+  );
+}

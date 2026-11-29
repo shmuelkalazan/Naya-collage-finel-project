@@ -16,12 +16,6 @@ function changedParts(lesson) {
   return parts
 }
 
-// Class name for a lesson's table row: grey when it's over, crossed out when cancelled
-export function lessonRowClass(lesson, isPast) {
-  if (lesson.cancelledAt) return 'table__row--muted table__row--cancelled'
-  return isPast ? 'table__row--muted' : undefined
-}
-
 // Title cell content: the title, a "Cancelled" / "Edited" label,
 // and a short note with what the lesson was before it was edited.
 // Used by both the lecturer's and the student's schedule.

@@ -1,7 +1,8 @@
 import { Link, useParams } from 'react-router-dom'
 import { useClassDetails } from './useClassDetails.js'
 import { formatDay, weekday, today, LESSON_TYPE_LABELS } from '../../../utils/format.js'
-import LessonStatus, { lessonRowClass } from '../../../components/LessonStatus/LessonStatus.jsx'
+import LessonStatus from '../../../components/LessonStatus/LessonStatus.jsx'
+import { lessonRowClass } from '../../../components/LessonStatus/lessonRowClass.js'
 
 // One class: schedule lessons/exams, open attendance and grades, see the students
 function ClassDetails() {

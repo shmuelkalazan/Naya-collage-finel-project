@@ -1,0 +1,45 @@
+# Checks every push and pull request: lint, build the client, run the API tests.
+# The tests use an in-memory MongoDB (mongodb-memory-server), so no database is needed here.
+name: CI
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            server/package-lock.json
+
+      # The tests download a MongoDB binary the first time - keep it between runs
+      - name: Cache the MongoDB binary used by the tests
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/mongodb-binaries
+          key: mongodb-binaries-${{ runner.os }}-${{ hashFiles('server/package-lock.json') }}
+
+      - name: Install
+        run: |
+          npm ci
+          npm ci --prefix server
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Build the client
+        run: npm run build
+
+      - name: Test the API
+        run: npm test
