@@ -158,8 +158,9 @@
   border-bottom: 0;
 }
 
-/* Buttons at the end of a row (kept inline so the <td> stays a real table cell) */
-.table__actions {
+/* Buttons at the end of a row (kept inline so the <td> stays a real table cell).
+   ".table" in front so it beats the left-align rule for .table td */
+.table .table__actions {
   text-align: right;
   white-space: nowrap;
 }
@@ -232,7 +233,8 @@
   font-variant-numeric: tabular-nums;
 }
 
-.table a {
+/* Plain links only - link-buttons (.btn) keep their own colors */
+.table a:not(.btn) {
   color: var(--blue);
 }
 
