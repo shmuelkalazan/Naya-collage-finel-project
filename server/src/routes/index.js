@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 import authRouter from './auth.js';
 import adminRouter from './admin.js';
 import lecturerRouter from './lecturer.js';
+import studentRouter from './student.js';
 import { createLead } from '../controllers/leadsController.js';
 
 const router = Router();
@@ -28,5 +29,8 @@ router.use('/admin', adminRouter);
 
 // /api/lecturer/... - lecturer only
 router.use('/lecturer', lecturerRouter);
+
+// /api/student/... - student only
+router.use('/student', studentRouter);
 
 export default router;

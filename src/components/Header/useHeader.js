@@ -17,6 +17,7 @@ const GUEST_ITEMS = [
 const ROLE_ITEMS = {
   admin: [{ to: '/admin', label: 'Admin' }],
   lecturer: [{ to: '/lecturer', label: 'My Classes' }],
+  student: [{ to: '/student', label: 'My Studies' }],
 }
 
 export function useHeader() {

@@ -16,6 +16,10 @@ import MyClasses from './pages/Lecturer/MyClasses/MyClasses.jsx'
 import ClassDetails from './pages/Lecturer/ClassDetails/ClassDetails.jsx'
 import Attendance from './pages/Lecturer/Attendance/Attendance.jsx'
 import Grades from './pages/Lecturer/Grades/Grades.jsx'
+import StudentLayout from './pages/Student/StudentLayout.jsx'
+import Schedule from './pages/Student/Schedule/Schedule.jsx'
+import MyGrades from './pages/Student/MyGrades/MyGrades.jsx'
+import MyAttendance from './pages/Student/MyAttendance/MyAttendance.jsx'
 import './App.css'
 import './pages/Pages.css'
 import './pages/Dashboard.css'
@@ -54,6 +58,21 @@ function App() {
             <Route path="classes/:classId" element={<ClassDetails />} />
             <Route path="lessons/:lessonId/attendance" element={<Attendance />} />
             <Route path="lessons/:lessonId/grades" element={<Grades />} />
+          </Route>
+
+          {/* Student only */}
+          <Route
+            path="/student"
+            element={
+              <ProtectedRoute roles={['student']}>
+                <StudentLayout />
+              </ProtectedRoute>
+            }
+          >
+            <Route index element={<Navigate to="schedule" replace />} />
+            <Route path="schedule" element={<Schedule />} />
+            <Route path="grades" element={<MyGrades />} />
+            <Route path="attendance" element={<MyAttendance />} />
           </Route>
 
           <Route path="*" element={<NotFound />} />

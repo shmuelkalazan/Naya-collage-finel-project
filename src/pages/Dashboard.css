@@ -188,6 +188,46 @@
   margin-top: 1rem;
 }
 
+/* ---------- Summary numbers (average, attendance %) ---------- */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--light-blue);
+}
+
+.stat__value {
+  color: var(--navy);
+  font-size: 1.6rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.stat__label {
+  color: #4a5568;
+  font-size: 0.875rem;
+}
+
+.table__num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.details-summary {
+  color: var(--navy);
+  font-weight: 600;
+  cursor: pointer;
+}
+
 /* ---------- Page header with a "back" link ---------- */
 .back-link {
   display: inline-block;

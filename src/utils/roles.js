@@ -1,7 +1,10 @@
 // Where each role lands after logging in.
-// TODO: add '/student' when the student pages are built.
+const DASHBOARDS = {
+  admin: '/admin',
+  lecturer: '/lecturer',
+  student: '/student',
+}
+
 export function dashboardPath(role) {
-  if (role === 'admin') return '/admin'
-  if (role === 'lecturer') return '/lecturer'
-  return '/'
+  return DASHBOARDS[role] ?? '/'
 }
