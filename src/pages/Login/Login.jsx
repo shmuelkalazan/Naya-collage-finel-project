@@ -2,13 +2,15 @@ import { Link } from 'react-router-dom'
 import { useLogin } from './useLogin.js'
 
 function Login() {
-  const { form, error, submitting, handleChange, handleSubmit } = useLogin()
+  const { form, error, submitting, redirected, handleChange, handleSubmit } = useLogin()
 
   return (
     <section className="page page--narrow">
       <div className="form-card">
         <h1>Login</h1>
-        <p className="form-card__subtitle">Welcome back! Please sign in.</p>
+        <p className="form-card__subtitle">
+          {redirected ? 'Please log in to continue.' : 'Welcome back! Please sign in.'}
+        </p>
 
         <form onSubmit={handleSubmit} noValidate>
           <label className="field">

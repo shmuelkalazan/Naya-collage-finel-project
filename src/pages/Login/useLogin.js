@@ -36,5 +36,8 @@ export function useLogin() {
     }
   }
 
-  return { form, error, submitting, handleChange, handleSubmit }
+  // Sent here by ProtectedRoute: not logged in, or the session just ended
+  const redirected = Boolean(location.state?.from)
+
+  return { form, error, submitting, redirected, handleChange, handleSubmit }
 }

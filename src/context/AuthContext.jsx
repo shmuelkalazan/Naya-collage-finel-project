@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { api } from '../api/client.js'
+import { api, onUnauthorized } from '../api/client.js'
 import { AuthContext } from './useAuth.js'
 
 // The token is in an httpOnly cookie (set by the server).
@@ -33,6 +33,16 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(readSavedUser)
   // true while we ask the server if the login cookie is still valid
   const [loading, setLoading] = useState(true)
+
+  // Any request answered with 401 (session expired, password changed elsewhere...):
+  // forget the user, so the header updates and ProtectedRoute sends them to the login page
+  useEffect(() => {
+    onUnauthorized(() => {
+      setUser(null)
+      saveUser(null)
+    })
+    return () => onUnauthorized(null)
+  }, [])
 
   // On page load: check the cookie with the server (localStorage alone can't be trusted).
   useEffect(() => {
