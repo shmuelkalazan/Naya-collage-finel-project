@@ -9,8 +9,9 @@ export const CLIENT_DIST = path.resolve(path.dirname(fileURLToPath(import.meta.u
 // In production one server does everything: /api is the API, every other URL is the
 // React app. The client then talks to the API on the same origin, so no CORS is needed.
 // Returns null when there is no build yet, so the API still works on its own.
-export function serveClient() {
-  const indexHtml = path.join(CLIENT_DIST, 'index.html');
+// `dir` is only passed by the tests, to serve a small fake build.
+export function serveClient(dir = CLIENT_DIST) {
+  const indexHtml = path.join(dir, 'index.html');
   if (!fs.existsSync(indexHtml)) return null;
 
   const router = express.Router();
@@ -20,9 +21,9 @@ export function serveClient() {
   // deploy is picked up on the next page load.
   router.use(
     '/assets',
-    express.static(path.join(CLIENT_DIST, 'assets'), { immutable: true, maxAge: '1y', fallthrough: false })
+    express.static(path.join(dir, 'assets'), { immutable: true, maxAge: '1y', fallthrough: false })
   );
-  router.use(express.static(CLIENT_DIST, { index: false }));
+  router.use(express.static(dir, { index: false }));
 
   // React Router decides what to show for /admin, /student/grades, ... so every
   // page URL gets index.html. Unknown /api URLs still get the API's JSON 404.

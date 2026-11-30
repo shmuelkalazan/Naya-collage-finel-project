@@ -190,6 +190,37 @@ describe('leads (Contact Us)', () => {
     const res = await admin.patch(`/api/admin/leads/${lead._id}`).send({ handled: true }).expect(200);
     assert.equal(res.body.lead.handled, true);
   });
+
+  it('a message needs a valid name, email and text', async () => {
+    const valid = { name: 'Visitor', email: 'visitor@test.dev', message: 'Hi' };
+    await api().post('/api/leads').send({ ...valid, email: 'not-an-email' }).expect(400);
+    await api().post('/api/leads').send({ ...valid, message: '' }).expect(400);
+    await api().post('/api/leads').send({ ...valid, name: 'V' }).expect(400);
+    assert.equal(await Lead.countDocuments(), 0);
+  });
+
+  it('lists unhandled messages first, newest first', async () => {
+    // Straight into the collection, so each one gets the date we choose
+    await Lead.collection.insertMany([
+      { name: 'Old', email: 'a@test.dev', message: 'Hi', handled: false, createdAt: new Date('2026-01-01') },
+      { name: 'Handled', email: 'b@test.dev', message: 'Hi', handled: true, createdAt: new Date('2026-03-01') },
+      { name: 'New', email: 'c@test.dev', message: 'Hi', handled: false, createdAt: new Date('2026-02-01') },
+    ]);
+    const res = await admin.get('/api/admin/leads').expect(200);
+    assert.deepEqual(
+      res.body.leads.map((l) => l.name),
+      ['New', 'Old', 'Handled']
+    );
+  });
+
+  it('the admin deletes a lead, and a lead that is gone is 404', async () => {
+    const lead = await Lead.create({ name: 'Visitor', email: 'visitor@test.dev', message: 'Hi' });
+    await admin.delete(`/api/admin/leads/${lead._id}`).expect(200);
+    assert.equal(await Lead.countDocuments(), 0);
+
+    await admin.delete(`/api/admin/leads/${lead._id}`).expect(404);
+    await admin.patch(`/api/admin/leads/${lead._id}`).send({ handled: true }).expect(404);
+  });
 });
 
 describe('overview', () => {
