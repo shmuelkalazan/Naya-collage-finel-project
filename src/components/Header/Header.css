@@ -17,8 +17,8 @@
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
   gap: 1rem;
-  max-width: 1200px;
-  margin: 0 auto;
+  /* full width, so the user icon sits at the top-left corner of the
+     screen on every screen size instead of drifting toward the center */
   padding: 0.75rem 1.5rem;
 }
 
