@@ -4,6 +4,10 @@ import bcrypt from 'bcryptjs';
 const SALT_ROUNDS = 10;
 // Keep in sync with src/utils/validation.js (the client checks it too)
 export const MIN_PASSWORD_LENGTH = 8;
+// bcrypt only uses the first 72 bytes of a password and silently ignores the rest,
+// so a longer one would also accept any password with the same first 72 bytes.
+// Bytes, not characters: a Hebrew letter is 2 bytes, so that is 36 Hebrew letters.
+export const MAX_PASSWORD_BYTES = 72;
 
 export const ROLES = ['student', 'lecturer', 'admin'];
 // Users an admin is allowed to manage (admins are created with the createAdmin script)
@@ -44,6 +48,11 @@ const userSchema = new mongoose.Schema(
         MIN_PASSWORD_LENGTH,
         `Password must be at least ${MIN_PASSWORD_LENGTH} characters`,
       ],
+      // Checked on the plain password: validation runs before the pre('save') hook hashes it
+      validate: {
+        validator: (value) => Buffer.byteLength(value, 'utf8') <= MAX_PASSWORD_BYTES,
+        message: 'Password is too long (at most 72 characters)',
+      },
       select: false, // never returned by queries unless you ask: .select('+password')
     },
     role: {

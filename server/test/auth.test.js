@@ -36,6 +36,17 @@ describe('POST /api/auth/register', () => {
     assert.equal(res.body.error, 'Password must be at least 8 characters');
   });
 
+  it('rejects a password longer than the 72 bytes bcrypt can use', async () => {
+    const register = (password) =>
+      api().post('/api/auth/register').send({ name: 'Eve', email: 'eve@test.dev', password });
+
+    const res = await register('a'.repeat(73)).expect(400);
+    assert.equal(res.body.error, 'Password is too long (at most 72 characters)');
+    // Counted in bytes: 37 Hebrew letters are 74 bytes
+    await register('ש'.repeat(37)).expect(400);
+    await register('a'.repeat(72)).expect(201);
+  });
+
   it('rejects an email that is already registered', async () => {
     const existing = await createUser();
     await api()
@@ -110,6 +121,12 @@ describe('session cookie', () => {
 
   it('a forged or tampered token is 401', async () => {
     await api().get('/api/auth/me').set('Cookie', 'token=not-a-real-token').expect(401);
+  });
+
+  it('a token signed with another algorithm is 401, even with the right secret', async () => {
+    const user = await createUser();
+    const token = jwt.sign({ sub: String(user._id) }, process.env.JWT_SECRET, { algorithm: 'HS512' });
+    await api().get('/api/auth/me').set('Cookie', `token=${token}`).expect(401);
   });
 
   it('logout clears the cookie', async () => {
