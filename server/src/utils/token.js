@@ -4,13 +4,20 @@ import { config } from '../config/env.js';
 export const TOKEN_COOKIE = 'token';
 
 // Create a signed token that identifies the user.
+// The one algorithm we sign with, and the only one verify accepts, so a token can't
+// pick a different (weaker) algorithm for itself in its header
+const ALGORITHM = 'HS256';
+
 export function signToken(userId) {
-  return jwt.sign({ sub: userId }, config.jwtSecret, { expiresIn: config.jwtExpiresIn });
+  return jwt.sign({ sub: userId }, config.jwtSecret, {
+    algorithm: ALGORITHM,
+    expiresIn: config.jwtExpiresIn,
+  });
 }
 
 // Check a token and return its payload. Throws if it is invalid or expired.
 export function verifyToken(token) {
-  return jwt.verify(token, config.jwtSecret);
+  return jwt.verify(token, config.jwtSecret, { algorithms: [ALGORITHM] });
 }
 
 // Cookie settings shared by "set" and "clear" (they must match to clear it).

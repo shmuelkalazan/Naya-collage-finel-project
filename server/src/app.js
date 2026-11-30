@@ -8,6 +8,7 @@ import { notFound } from './middleware/notFound.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { serveClient, CLIENT_DIST } from './middleware/serveClient.js';
 import { requestLogger } from './middleware/requestLogger.js';
+import { rejectOperators } from './middleware/rejectOperators.js';
 import { logger as appLogger } from './utils/logger.js';
 
 // Builds the Express app. `logger` is only passed by the tests, to read what gets logged.
@@ -33,6 +34,7 @@ export function createApp({ logger = appLogger } = {}) {
   app.use(cors({ origin: config.clientUrl, credentials: true }));
   // The client only ever sends JSON, so no other body formats are accepted
   app.use(express.json());
+  app.use(rejectOperators); // no { "$ne": ... } tricks inside the JSON
   app.use(cookieParser()); // fills req.cookies
 
   // --- Routes ---

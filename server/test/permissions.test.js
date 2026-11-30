@@ -51,6 +51,35 @@ describe('role guards', () => {
   });
 });
 
+describe('NoSQL injection', () => {
+  it('a body with a MongoDB operator ($ne, $gt...) is rejected, at any depth', async () => {
+    const student = await createUser();
+    const res = await api()
+      .post('/api/auth/login')
+      .send({ email: student.email, password: { $ne: null } })
+      .expect(400);
+    assert.equal(res.body.error, 'Invalid request body');
+
+    const admin = await loginAs(await createUser({ role: 'admin' }));
+    const { cls } = await classWithLecturer();
+    await admin.post(`/api/admin/classes/${cls._id}/students`).send({ studentId: { $ne: null } }).expect(400);
+
+    const { lecturer, cls: lecturerClass, students } = await classWithLecturer();
+    const lesson = await createLesson(lecturerClass);
+    const lecturerAgent = await loginAs(lecturer);
+    await lecturerAgent
+      .put(`/api/lecturer/lessons/${lesson._id}/attendance`)
+      .send({ records: [{ student: students[0]._id, status: { $gt: '' } }] })
+      .expect(400);
+  });
+
+  it('a very deeply nested body is a 400, not a crash', async () => {
+    let body = 'x';
+    for (let i = 0; i < 5000; i += 1) body = [body];
+    await api().post('/api/leads').send({ name: 'Eve', email: 'eve@test.dev', message: body }).expect(400);
+  });
+});
+
 describe('a lecturer only sees their own classes', () => {
   it('lists only their own classes', async () => {
     const mine = await classWithLecturer();
