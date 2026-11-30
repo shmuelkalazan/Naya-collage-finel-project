@@ -1,0 +1,247 @@
+.header {
+  --header-navy: #0a2f6b;
+  --header-blue: #1d5bbf;
+  --header-light: #e8f0fc;
+  --header-white: #ffffff;
+
+  background: linear-gradient(90deg, var(--header-navy), var(--header-blue));
+  color: var(--header-white);
+  border-bottom: 4px solid var(--header-light);
+  box-shadow: 0 2px 8px rgba(10, 47, 107, 0.25);
+}
+
+.header__inner {
+  display: grid;
+  /* minmax(0, 1fr) keeps both side columns equal, so the nav stays
+     centered even when the user's name appears on the left */
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 1rem;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0.75rem 1.5rem;
+}
+
+/* User icon (left) */
+.header__user {
+  justify-self: start;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 2px solid var(--header-white);
+  border-radius: 50%;
+  background: var(--header-white);
+  color: var(--header-navy);
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+
+.header__user:hover {
+  background: var(--header-light);
+}
+
+/* Nav buttons (center) */
+.header__nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+/* Links: plain text, underline only on hover / active page.
+   The underline is a pseudo-element, so showing it never changes
+   the link's size and the nav never shifts. */
+.header__link {
+  position: relative;
+  padding: 0.5rem 1.1rem;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  color: var(--header-white);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.header__link::after {
+  content: '';
+  position: absolute;
+  left: 1.1rem;
+  right: 1.1rem;
+  bottom: 0.3rem;
+  height: 2px;
+  border-radius: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transition: transform 0.2s ease;
+}
+
+.header__link:hover,
+.header__link--active {
+  background: transparent;
+}
+
+.header__link:hover::after,
+.header__link--active::after {
+  transform: scaleX(1);
+}
+
+.header__user:focus-visible,
+.header__link:focus-visible {
+  outline: 3px solid #9cc3ff;
+  outline-offset: 2px;
+}
+
+/* Account area (left): icon + name when logged in */
+.header__account {
+  justify-self: start;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.header__username {
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Hamburger button (hidden on desktop) */
+.header__burger {
+  display: none;
+}
+
+/* Backdrop (only used on mobile) */
+.header__backdrop {
+  display: none;
+}
+
+/* Small screens: user icon on the left, hamburger on the right,
+   nav slides in as a sidebar from the right */
+@media (max-width: 640px) {
+  .header__inner {
+    grid-template-columns: 1fr auto;
+    padding: 0.75rem 1rem;
+  }
+
+  .header__spacer {
+    display: none;
+  }
+
+  .header__burger {
+    position: relative;
+    z-index: 1002; /* stays above the sidebar so it can close it */
+    justify-self: end;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 5px;
+    width: 44px;
+    height: 44px;
+    padding: 0 10px;
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    border-radius: 6px;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .header__burger:hover {
+    background: rgba(255, 255, 255, 0.15);
+  }
+
+  .header__burger:focus-visible {
+    outline: 3px solid #9cc3ff;
+    outline-offset: 2px;
+  }
+
+  .header__burger span {
+    display: block;
+    height: 3px;
+    border-radius: 2px;
+    background: var(--header-white);
+    transition: transform 0.25s, opacity 0.2s;
+  }
+
+  /* Turn the 3 lines into an X while open */
+  .header__burger--open span:nth-child(1) {
+    transform: translateY(8px) rotate(45deg);
+  }
+
+  .header__burger--open span:nth-child(2) {
+    opacity: 0;
+  }
+
+  .header__burger--open span:nth-child(3) {
+    transform: translateY(-8px) rotate(-45deg);
+  }
+
+  /* The nav becomes a sidebar */
+  .header__nav {
+    position: fixed;
+    top: 0;
+    right: 0;
+    z-index: 1001;
+    width: min(280px, 80vw);
+    height: 100vh;
+    height: 100dvh;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    gap: 0.35rem;
+    padding: 4.75rem 1rem 1.5rem;
+    overflow-y: auto;
+    background: linear-gradient(180deg, var(--header-navy), var(--header-blue));
+    box-shadow: -4px 0 16px rgba(10, 47, 107, 0.35);
+    transform: translateX(100%);
+    visibility: hidden; /* keeps hidden links out of the tab order */
+    transition: transform 0.25s ease, visibility 0s linear 0.25s;
+  }
+
+  .header__nav--open {
+    transform: translateX(0);
+    visibility: visible;
+    transition: transform 0.25s ease, visibility 0s;
+  }
+
+  .header__nav .header__link {
+    display: block;
+    width: 100%;
+    padding: 0.75rem 1rem;
+    text-align: left;
+    font-size: 1rem;
+    text-underline-offset: 6px;
+    text-decoration-thickness: 2px;
+  }
+
+  /* In the sidebar the links are full width, so use a normal text
+     underline (it follows the word's length) instead of the bar */
+  .header__nav .header__link::after {
+    display: none;
+  }
+
+  .header__nav .header__link:hover,
+  .header__nav .header__link--active {
+    text-decoration: underline;
+  }
+
+  .header__backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    background: rgba(0, 0, 0, 0.45);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s;
+  }
+
+  .header__backdrop--visible {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}

@@ -1,0 +1,465 @@
+/* Shared styles for the admin / lecturer / student areas - uses the colors from Pages.css */
+
+/* ---------- Section tabs ---------- */
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin: 1rem 0 1.5rem;
+  border-bottom: 2px solid var(--border);
+}
+
+.tabs__link {
+  padding: 0.6rem 1rem;
+  margin-bottom: -2px;
+  border-bottom: 3px solid transparent;
+  color: #4a5568;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.tabs__link:hover {
+  color: var(--blue);
+}
+
+.tabs__link--active {
+  color: var(--navy);
+  border-bottom-color: var(--blue);
+}
+
+/* ---------- Panels and forms ---------- */
+.panel h2 {
+  margin: 0 0 1rem;
+  color: var(--navy);
+  font-size: 1.25rem;
+}
+
+.empty-note {
+  color: #4a5568;
+  font-style: italic;
+}
+
+.panel-form {
+  padding: 1.25rem;
+  margin-bottom: 1.5rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--light-blue);
+}
+
+.panel-form__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
+}
+
+.panel-form__row .field {
+  flex: 1 1 180px;
+  margin-bottom: 0;
+}
+
+/* For forms with many fields (e.g. the schedule form): a wide text field, narrow date/time fields */
+.panel-form__row .field--wide {
+  flex: 3 1 160px;
+}
+
+.panel-form__row .field--narrow {
+  flex: 1 1 135px;
+}
+
+/* A row of switches above a list, e.g. Students/Lecturers + Active/Deactivated */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 0.75rem;
+}
+
+/* Students / Lecturers switch */
+.segmented {
+  display: inline-flex;
+  margin-bottom: 1rem;
+  border: 2px solid var(--blue);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.segmented__btn {
+  padding: 0.5rem 1.1rem;
+  border: 0;
+  border-radius: 0;
+  background: #fff;
+  color: var(--blue);
+  font-weight: 600;
+}
+
+.segmented__btn:hover {
+  background: var(--light-blue);
+}
+
+.segmented__btn--active,
+.segmented__btn--active:hover {
+  background: var(--blue);
+  color: #fff;
+}
+
+/* ---------- Buttons ---------- */
+.btn--small {
+  padding: 0.3rem 0.75rem;
+  font-size: 0.875rem;
+}
+
+.btn--danger {
+  background: #fff;
+  border-color: var(--error);
+  color: var(--error);
+}
+
+.btn--danger:hover {
+  background: #fdecea;
+}
+
+.link-btn {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--error);
+  font-size: 0.875rem;
+  text-decoration: underline;
+}
+
+.link-btn:hover {
+  background: none;
+}
+
+/* ---------- Tables ---------- */
+/* Wide tables scroll inside their box on small screens instead of the whole page */
+.table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+}
+
+.table th,
+.table td {
+  padding: 0.65rem 0.85rem;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.table th {
+  background: var(--light-blue);
+  color: var(--navy);
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+
+.table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+/* Buttons at the end of a row (kept inline so the <td> stays a real table cell).
+   ".table" in front so it beats the left-align rule for .table td */
+.table .table__actions {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.table__actions > * + * {
+  margin-left: 0.4rem;
+}
+
+.table__input {
+  display: block;
+  width: 100%;
+  min-width: 140px;
+  padding: 0.35rem 0.5rem;
+  margin-bottom: 0.3rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font: inherit;
+}
+
+.table__message {
+  min-width: 220px;
+  white-space: pre-wrap;
+}
+
+.table__row--muted td {
+  color: #8a94a6;
+}
+
+/* ---------- Spacing between stacked sections ---------- */
+.section-gap {
+  margin-top: 2rem;
+}
+
+.section-gap-sm {
+  margin-top: 1rem;
+}
+
+/* ---------- Page title with a button on the right ---------- */
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+/* A number that needs attention (low attendance, failing average, no lecturer) */
+.text-warning,
+.table td.text-warning,
+.stat .stat__value.text-warning {
+  color: var(--error);
+}
+
+/* "Needs attention" list on the admin overview */
+.attention-list {
+  margin: 0 0 1rem;
+  padding-left: 1.25rem;
+}
+
+.attention-list li {
+  margin-bottom: 0.4rem;
+}
+
+.attention-list a {
+  color: var(--blue);
+  font-weight: 600;
+}
+
+/* ---------- Summary numbers (average, attendance %) ---------- */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--light-blue);
+}
+
+.stat__value {
+  color: var(--navy);
+  font-size: 1.6rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.stat__label {
+  color: #4a5568;
+  font-size: 0.875rem;
+}
+
+/* ".table" in front so it beats the left-align rule for .table th */
+.table .table__num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Plain links only - link-buttons (.btn) keep their own colors */
+.table a:not(.btn) {
+  color: var(--blue);
+}
+
+/* Phones: keep each cell on one line - the table scrolls inside its box instead
+   of squeezing words into a narrow column */
+@media (max-width: 720px) {
+  .table th,
+  .table td {
+    padding: 0.55rem 0.7rem;
+    white-space: nowrap;
+  }
+
+  .table .table__message {
+    min-width: 200px;
+    white-space: pre-wrap;
+  }
+}
+
+.details-summary {
+  color: var(--navy);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* ---------- Page header with a "back" link ---------- */
+.back-link {
+  display: inline-block;
+  margin-bottom: 0.5rem;
+  color: var(--blue);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.back-link:hover {
+  text-decoration: underline;
+}
+
+.page__meta {
+  margin: 0 0 1.5rem;
+  color: #4a5568;
+}
+
+/* ---------- Small colored labels ---------- */
+.badge {
+  display: inline-block;
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+  background: var(--light-blue);
+  color: var(--navy);
+}
+
+.badge--exam,
+.badge--late {
+  background: #fff4e0;
+  color: #8a5300;
+}
+
+.badge--cancelled {
+  background: #fdecea;
+  color: var(--error);
+}
+
+.badge--edited {
+  background: #eef0f4;
+  color: #4a5568;
+}
+
+/* ---------- Cancelled / edited lessons ---------- */
+/* Date, time and title are crossed out; badges and buttons are not
+   (line-through doesn't reach inline-block elements) */
+.table__row--cancelled .lesson-when,
+.table__row--cancelled .lesson-title {
+  text-decoration: line-through;
+}
+
+/* "Was: Sun 15/11/2026 · 09:00–12:00" under an edited lesson's title */
+.lesson-note {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: 0.8rem;
+  color: #6b7280;
+}
+
+.badge--present {
+  background: #e6f4ea;
+  color: var(--success);
+}
+
+.badge--absent {
+  background: #fdecea;
+  color: var(--error);
+}
+
+/* ---------- Card list (e.g. "My classes") ---------- */
+.link-card {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+  transition: box-shadow 0.2s, transform 0.2s;
+}
+
+.link-card:hover {
+  box-shadow: 0 6px 16px rgba(10, 47, 107, 0.14);
+  transform: translateY(-2px);
+}
+
+/* ---------- Choice buttons inside a table (attendance) ---------- */
+.choice-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.choice {
+  position: relative;
+}
+
+/* The real radio is hidden but still focusable and clickable through the label */
+.choice input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  margin: 0;
+  cursor: pointer;
+}
+
+.choice span {
+  display: inline-block;
+  padding: 0.3rem 0.7rem;
+  border: 2px solid var(--border);
+  border-radius: 6px;
+  background: #fff;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #4a5568;
+}
+
+.choice input:focus-visible + span {
+  outline: 3px solid rgba(29, 91, 191, 0.35);
+}
+
+.choice input:checked + span {
+  border-color: currentColor;
+}
+
+.choice--present input:checked + span {
+  background: #e6f4ea;
+  color: var(--success);
+}
+
+.choice--late input:checked + span {
+  background: #fff4e0;
+  color: #8a5300;
+}
+
+.choice--absent input:checked + span {
+  background: #fdecea;
+  color: var(--error);
+}
+
+.score-input {
+  width: 6rem;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font: inherit;
+}
+
+/* ---------- Save bar under an editable table ---------- */
+.save-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.save-bar .form-error,
+.save-bar .form-success {
+  margin: 0;
+}
+
+.save-bar__note {
+  color: #8a5300;
+  font-weight: 600;
+}
+

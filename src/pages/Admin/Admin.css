@@ -1,0 +1,56 @@
+/* Admin-only styles. Shared tables, tabs and buttons are in ../Dashboard.css */
+
+/* ---------- Classes ---------- */
+.class-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1rem;
+}
+
+.class-card__head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.class-card__head h3 {
+  margin: 0;
+}
+
+.class-card__label {
+  margin: 0 0 0.4rem;
+  color: var(--navy);
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.class-card__students {
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.class-card__students li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.35rem 0;
+  border-bottom: 1px solid var(--light-blue);
+}
+
+.class-card__add {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.class-card__add select {
+  flex: 1;
+  min-width: 0;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font: inherit;
+}

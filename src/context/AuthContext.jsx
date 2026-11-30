@@ -1,10 +1,10 @@
-import { createContext, useContext, useEffect, useState } from 'react'
-import { api } from '../api/client.js'
+import { useEffect, useState } from 'react'
+import { api, onUnauthorized } from '../api/client.js'
+import { AuthContext } from './useAuth.js'
 
 // The token is in an httpOnly cookie (set by the server).
-// Here we only keep the user's name and email so the UI can show them right away.
+// Here we only keep the user's name, email and role so the UI can show them right away.
 const USER_KEY = 'user'
-const AuthContext = createContext(null)
 
 function readSavedUser() {
   try {
@@ -17,7 +17,12 @@ function readSavedUser() {
 
 function saveUser(user) {
   try {
-    if (user) localStorage.setItem(USER_KEY, JSON.stringify({ name: user.name, email: user.email }))
+    if (user) {
+      localStorage.setItem(
+        USER_KEY,
+        JSON.stringify({ name: user.name, email: user.email, role: user.role })
+      )
+    }
     else localStorage.removeItem(USER_KEY)
   } catch {
     // storage blocked (e.g. private mode) - the cookie still keeps the user logged in
@@ -29,6 +34,16 @@ export function AuthProvider({ children }) {
   // true while we ask the server if the login cookie is still valid
   const [loading, setLoading] = useState(true)
 
+  // Any request answered with 401 (session expired, password changed elsewhere...):
+  // forget the user, so the header updates and ProtectedRoute sends them to the login page
+  useEffect(() => {
+    onUnauthorized(() => {
+      setUser(null)
+      saveUser(null)
+    })
+    return () => onUnauthorized(null)
+  }, [])
+
   // On page load: check the cookie with the server (localStorage alone can't be trusted).
   useEffect(() => {
     let cancelled = false
@@ -39,8 +54,9 @@ export function AuthProvider({ children }) {
         saveUser(data.user)
       })
       .catch((err) => {
-        // Only log out if the cookie was rejected, not if the server is down
-        if (!cancelled && err.status === 401) {
+        // Only log out if the cookie was rejected (401) or the account isn't active (403),
+        // not if the server is down
+        if (!cancelled && (err.status === 401 || err.status === 403)) {
           setUser(null)
           saveUser(null)
         }
@@ -64,12 +80,14 @@ export function AuthProvider({ children }) {
     return startSession(data.user)
   }
 
+  // Registering does not log in: the account must be approved by an admin first.
+  // Returns the server's message to show the user.
   async function register(name, email, password) {
     const data = await api('/auth/register', {
       method: 'POST',
       body: { name, email, password },
     })
-    return startSession(data.user)
+    return data.message
   }
 
   async function logout() {
@@ -82,13 +100,11 @@ export function AuthProvider({ children }) {
     saveUser(null)
   }
 
-  const value = { user, loading, login, register, logout }
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
-}
+  // After the user edits their profile: show the new name everywhere (e.g. the header)
+  function updateUser(updatedUser) {
+    startSession(updatedUser)
+  }
 
-// eslint-disable-next-line react-refresh/only-export-components
-export function useAuth() {
-  const ctx = useContext(AuthContext)
-  if (!ctx) throw new Error('useAuth must be used inside <AuthProvider>')
-  return ctx
+  const value = { user, loading, login, register, logout, updateUser }
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

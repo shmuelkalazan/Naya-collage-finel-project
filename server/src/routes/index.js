@@ -1,6 +1,11 @@
 import { Router } from 'express';
 import mongoose from 'mongoose';
 import authRouter from './auth.js';
+import adminRouter from './admin.js';
+import lecturerRouter from './lecturer.js';
+import studentRouter from './student.js';
+import { createLead } from '../controllers/leadsController.js';
+import { contactLimiter } from '../middleware/rateLimit.js';
 
 const router = Router();
 
@@ -16,5 +21,17 @@ router.get('/health', (req, res) => {
 
 // /api/auth/register, /api/auth/login, /api/auth/me
 router.use('/auth', authRouter);
+
+// POST /api/leads - public, the Contact Us form
+router.post('/leads', contactLimiter, createLead);
+
+// /api/admin/... - admin only
+router.use('/admin', adminRouter);
+
+// /api/lecturer/... - lecturer only
+router.use('/lecturer', lecturerRouter);
+
+// /api/student/... - student only
+router.use('/student', studentRouter);
 
 export default router;

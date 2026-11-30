@@ -168,7 +168,8 @@
 }
 
 .field input,
-.field textarea {
+.field textarea,
+.field select {
   width: 100%;
   padding: 0.6rem 0.75rem;
   border: 1px solid var(--border);
@@ -178,7 +179,8 @@
 }
 
 .field input:focus,
-.field textarea:focus {
+.field textarea:focus,
+.field select:focus {
   outline: none;
   border-color: var(--blue);
   box-shadow: 0 0 0 3px rgba(29, 91, 191, 0.2);
@@ -187,6 +189,33 @@
 .form-error {
   margin: 0 0 0.75rem;
   color: var(--error);
+}
+
+/* A short explanation under a field */
+.field-hint {
+  margin: -0.5rem 0 1rem;
+  color: #6b7280;
+  font-size: 0.85rem;
+}
+
+.field input:disabled {
+  background: #f3f5f9;
+  color: #4a5568;
+}
+
+/* ---------- Profile ---------- */
+.profile-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1.5rem;
+  align-items: start;
+  max-width: 900px;
+}
+
+.form-card h2 {
+  margin: 0 0 1.25rem;
+  color: var(--navy);
+  font-size: 1.25rem;
 }
 
 .form-success {

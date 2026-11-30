@@ -5,6 +5,12 @@
   background-color: #ffffff;
 }
 
+/* Always reserve room for the scrollbar, so switching between short
+   and long pages doesn't shift the whole layout left/right */
+html {
+  scrollbar-gutter: stable;
+}
+
 * {
   box-sizing: border-box;
 }
