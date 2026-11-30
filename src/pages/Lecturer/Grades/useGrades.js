@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { api } from '../../../api/client.js'
 import { useFetch } from '../../../hooks/useFetch.js'
 import { useAction } from '../../../hooks/useAction.js'
+import { useUnsavedChangesWarning } from '../../../hooks/useUnsavedChangesWarning.js'
 
 // Turn what was typed into a score for the server: '' -> null (no grade), '85' -> 85
 function parseScore(text) {
@@ -19,6 +20,8 @@ export function useGrades(lessonId) {
   const [edits, setEdits] = useState({})
   const [saved, setSaved] = useState(false)
   const [formError, setFormError] = useState('')
+  const unsaved = Object.keys(edits).length > 0
+  useUnsavedChangesWarning(unsaved)
 
   const students = data?.students ?? []
 
@@ -68,7 +71,7 @@ export function useGrades(lessonId) {
     loadError: error,
     saveError: formError || action.error,
     busy: action.busy,
-    unsaved: Object.keys(edits).length > 0,
+    unsaved,
     saved,
     gradedCount: graded.length,
     average,

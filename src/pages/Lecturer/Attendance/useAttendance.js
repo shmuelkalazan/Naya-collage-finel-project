@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { api } from '../../../api/client.js'
 import { useFetch } from '../../../hooks/useFetch.js'
 import { useAction } from '../../../hooks/useAction.js'
+import { useUnsavedChangesWarning } from '../../../hooks/useUnsavedChangesWarning.js'
 
 export function useAttendance(lessonId) {
   const { data, loading, error, setData } = useFetch(`/lecturer/lessons/${lessonId}/attendance`)
@@ -10,6 +11,8 @@ export function useAttendance(lessonId) {
   // Changes not saved yet: { [studentId]: 'present' | 'late' | 'absent' }
   const [edits, setEdits] = useState({})
   const [saved, setSaved] = useState(false)
+  const unsaved = Object.keys(edits).length > 0
+  useUnsavedChangesWarning(unsaved)
 
   const students = data?.students ?? []
 
@@ -51,7 +54,7 @@ export function useAttendance(lessonId) {
     loadError: error,
     saveError: action.error,
     busy: action.busy,
-    unsaved: Object.keys(edits).length > 0,
+    unsaved,
     saved,
     counts,
     statusOf,
