@@ -5,6 +5,14 @@ export const LESSON_TYPES = ['lesson', 'exam'];
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/; // 2026-11-29
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/; // 09:30
 
+// "2026-11-29" that is also a real day: not "2026-02-31" or "2026-13-01"
+function isRealDate(value) {
+  if (!DATE_RE.test(value)) return false;
+  const [year, month, day] = value.split('-').map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+}
+
 // A lesson or an exam (שיעור / מבחן) of one class, scheduled by its lecturer.
 // Date and times are kept as plain strings ("2026-11-29", "09:30") so they
 // never shift because of time zones, and they still sort correctly.
@@ -30,7 +38,7 @@ const lessonSchema = new mongoose.Schema(
     date: {
       type: String,
       required: [true, 'Date is required'],
-      match: [DATE_RE, 'Date must look like 2026-11-29'],
+      validate: { validator: isRealDate, message: 'Date must be a real day, like 2026-11-29' },
     },
     startTime: {
       type: String,

@@ -20,6 +20,12 @@ describe('lessons', () => {
     const endBeforeStart = await agent.post(url).send({ ...NEW_LESSON, endTime: '08:00' }).expect(400);
     assert.equal(endBeforeStart.body.error, 'End time must be after the start time');
     await agent.post(url).send({ ...NEW_LESSON, date: '01/02/2026' }).expect(400);
+    // The right shape, but not a real day
+    for (const date of ['2026-02-31', '2026-13-01', '2026-00-10', '2025-02-29']) {
+      const res = await agent.post(url).send({ ...NEW_LESSON, date }).expect(400);
+      assert.equal(res.body.error, 'Date must be a real day, like 2026-11-29');
+    }
+    await agent.post(url).send({ ...NEW_LESSON, date: '2028-02-29' }).expect(201); // leap year
     await agent.post(url).send({ ...NEW_LESSON, type: 'party' }).expect(400);
   });
 
